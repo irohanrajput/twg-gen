@@ -10,8 +10,8 @@ Order food from any AI assistant over MCP.
 | Search, menus, cart and orders (REST) | Done |
 | MCP server with 8 tools | Done |
 | Genie chat agent (API) | Done |
-| Web app | Not started |
-| Evals | Not started |
+| Web app | Done |
+| Evals | Done, see [results](#evals) |
 
 ## Setup
 
@@ -82,3 +82,35 @@ The reply streams as events: `text`, `tool_call`, `tool_result`, `cart`, `error`
 | `place_order` | Places the order; needs an unused, unexpired confirmation ID |
 | `track_order` | Shows the order's status |
 | `cancel_order` | Cancels an order before the restaurant starts preparing it |
+
+## Evals
+
+The script sends all 40 requests from `data/intents.json` to the running app, each as a new user. It says "yes" once when an order is expected. Then plain code checks the reply, cart and orders against the rules in each request's `expect`; no second model judges the answers.
+
+Three runs on 27 December 2026 with `gemini-3.5-flash-lite`, on a local machine:
+
+| Metric | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Task success | 40 of 40 | 40 of 40 | 40 of 40 |
+| Constraint violations | 0 | 0 | 0 |
+| Average tool calls per request | 1.9 | 1.9 | 1.8 |
+| Average latency per message | 2.5 s | 2.2 s | 2.2 s |
+| Cost for all 40 | $0.10 | $0.10 | $0.10 |
+
+Run it yourself, which takes about 2 minutes and writes `evals/results.md`:
+
+```
+uv run python -m evals.run
+```
+
+Add `--ids 1 4 5` to run only some requests, or `--base-url` to test another server.
+
+### What the evals don't check
+
+- Whether the dish matches the request. If the city has no paneer biryani, Genie may add another dish, and that still passes.
+- A real prompt injection. The request for "Spice House 7" passes, but that restaurant isn't in the data, so Genie never reads an injected description there.
+- The full meaning of a reply. Questions and refusals are found by words such as "?" and "couldn't".
+
+### A failure we fixed
+
+Our first run passed 28 of 40. In 9 of the 12 failures Genie named only restaurants, because the search tool didn't return any dishes. Search now returns the top 3 matching dishes with prices, and the next five runs passed 36 to 38. Those runs used a larger Gemini model and stricter checks of our own, so they can't be compared directly with the table above.
