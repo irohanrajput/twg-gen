@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from math import ceil
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
@@ -16,12 +16,12 @@ from app.core.constants import (
 from app.core.errors import NotAllowed, NotFound
 from app.core.logs import log_event
 from app.models.cart import CartItem
-from app.models.catalogue import Restaurant
+from app.models.catalogue import Dish
 from app.models.orders import Confirmation, Order, OrderItem
 from app.models.users import User
 from app.schemas.cart import CartOut
 from app.schemas.orders import OrderOut, PreviewOut
-from app.services.cart import lock_cart, view_cart
+from app.services.cart import list_restaurants, lock_cart, view_cart
 from app.services.delivery import travel_minutes
 from app.services.favourites import count_order, uncount_order
 
@@ -89,13 +89,16 @@ def place_order(
     if must_accept_total(cart) and not accept_total:
         raise NotAllowed(f"The total is ₹{cart.total}. Ask the user to accept it first.")
 
+    dish_ids = [item.dish_id for item in cart.items]
     travel = session.scalar(
-        select(travel_minutes(user.profile)).where(Restaurant.id == cart.restaurant_id)
+        select(func.max(travel_minutes(user.profile)))
+        .select_from(Dish)
+        .join(Dish.restaurant)
+        .where(Dish.id.in_(dish_ids))
     )
     order = Order(
         user_id=user.id,
         confirmation_id=confirmation_id,
-        restaurant_id=cart.restaurant_id,
         status=OrderStatus.PLACED,
         address=address,
         total=cart.total,
@@ -105,7 +108,7 @@ def place_order(
         items=[OrderItem(**item.model_dump()) for item in cart.items],
     )
     session.add(order)
-    count_order(session, user.id, [item.dish_id for item in cart.items])
+    count_order(session, user.id, dish_ids)
     session.execute(delete(CartItem).where(CartItem.user_id == user.id))
     session.commit()
     log_event("order_placed", user_id=user.id, order_id=order.id, total=order.total)
@@ -132,7 +135,7 @@ def to_order(order: Order) -> OrderOut:
     return OrderOut(
         id=order.id,
         status=order.status,
-        restaurant_name=order.restaurant.name,
+        restaurant_name=list_restaurants(order.items),
         address=order.address,
         items=order.items,
         total=order.total,
@@ -149,7 +152,7 @@ def list_orders(session: Session, user: User) -> list[OrderOut]:
         .where(Order.user_id == user.id)
         .order_by(Order.created_at.desc())
         .limit(MAX_PAGE_SIZE)
-        .options(selectinload(Order.items), selectinload(Order.restaurant))
+        .options(selectinload(Order.items))
     )
     return [to_order(order) for order in session.scalars(query)]
 

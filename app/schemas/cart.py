@@ -24,12 +24,12 @@ class ItemOut(BaseModel):
 
     dish_id: str
     name: str
+    restaurant_name: str
     price: int
     quantity: int
 
 
 class CartOut(BaseModel):
-    restaurant_id: str | None
     restaurant_name: str | None
     items: list[ItemOut]
     total: int

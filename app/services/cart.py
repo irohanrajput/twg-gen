@@ -5,6 +5,7 @@ from app.core.constants import MAX_CART_QUANTITY
 from app.core.errors import NotAllowed, NotFound
 from app.models.cart import CartItem
 from app.models.catalogue import Dish
+from app.models.orders import OrderItem
 from app.models.users import Profile, User
 from app.schemas.cart import CartOut, ItemOut
 from app.services.delivery import eta_minutes
@@ -57,24 +58,33 @@ def get_eta(session: Session, profile: Profile, dishes: list[Dish]) -> int | Non
     return session.scalar(query)
 
 
+def list_restaurants(items: list[ItemOut] | list[OrderItem]) -> str:
+    names = dict.fromkeys(item.restaurant_name for item in items)
+    return ", ".join(names)
+
+
 def view_cart(session: Session, user: User) -> CartOut:
     profile = user.profile
     cart_items = get_items(session, user)
     dishes = [item.dish for item in cart_items]
-    restaurant = dishes[0].restaurant if dishes else None
 
     items = []
     total = 0
     for item in cart_items:
         dish = item.dish
         items.append(
-            ItemOut(dish_id=dish.id, name=dish.name, price=dish.price, quantity=item.quantity)
+            ItemOut(
+                dish_id=dish.id,
+                name=dish.name,
+                restaurant_name=dish.restaurant.name,
+                price=dish.price,
+                quantity=item.quantity,
+            )
         )
         total += dish.price * item.quantity
 
     return CartOut(
-        restaurant_id=restaurant.id if restaurant else None,
-        restaurant_name=restaurant.name if restaurant else None,
+        restaurant_name=list_restaurants(items) or None,
         items=items,
         total=total,
         eta_minutes=get_eta(session, profile, dishes),
@@ -91,10 +101,6 @@ def save_quantity(session: Session, user: User, dish: Dish, quantity: int) -> No
     current_item = None
     total_quantity = quantity
     for item in get_items(session, user):
-        if item.dish.restaurant_id != dish.restaurant_id:
-            raise NotAllowed(
-                f"Your cart has items from {item.dish.restaurant.name}. Clear it first."
-            )
         if item.dish_id == dish.id:
             current_item = item
         else:
