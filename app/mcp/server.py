@@ -51,6 +51,7 @@ def search_restaurants(
 ) -> RestaurantPage:
     """Find restaurants in the user's city that serve matching dishes.
     `query` matches dish names. Send only the filters the user asked for.
+    Spice goes from 0 (not spicy) to 5 (very hot).
     Dishes that break the user's diet or allergies are already left out."""
     try:
         filters = SearchFilters(
