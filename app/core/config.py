@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     public_url: str = "http://localhost:8200"
     gemini_api_key: str
-    gemini_model: str = "gemini-helium"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
 
 settings = Settings()
