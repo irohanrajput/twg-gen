@@ -41,3 +41,39 @@ The request has no address or coordinates, so evaluation users get the address "
 ## Allergens
 
 Allergens come from `data/dishes.json`. To add one, tag the dishes there and run the seed again. Alternative names, such as "peanuts" for `peanut`, live in `data/allergen_aliases.json`.
+
+
+## Catalogue APIs
+
+- GET /api/dishes
+- GET /api/restaurants
+- GET /api/restaurants/{restaurant_id}
+- GET /api/restaurants/{restaurant_id}/menu
+
+All endpoints require authentication.
+
+Search results respect the user's city, diet and allergens.
+Additional filters cannot override stored profile restrictions.
+
+The maximum supported ETA search filter is 45 minutes.
+
+Price filters apply to individual dishes.
+
+## Delivery ETA
+
+Evaluation users receive reference coordinates calculated
+from the average restaurant coordinates of their city.
+
+Distance is calculated dynamically inside PostgreSQL
+using the Haversine formula.
+
+ETA = preparation time + estimated travel time.
+
+The assumed delivery speed is 20 km/h.
+
+Haversine calculates straight-line distance rather than
+road distance. This approach avoids external dependencies
+and provides deterministic evaluation results.
+
+A production implementation could use a road routing
+engine or an external routing API with traffic information.
