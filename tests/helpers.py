@@ -52,3 +52,7 @@ def get_me(token):
 
 def patch_me(token, **changes):
     return client.patch("/api/users/me", headers=headers(token), json=changes)
+
+
+def get(token, path, **params):
+    return client.get(path, headers=headers(token), params=params)

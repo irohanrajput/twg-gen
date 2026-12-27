@@ -1,20 +1,18 @@
 from sqlalchemy import and_, func, select, true
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import contains_eager, selectinload
 
-from app.core.constants import COORDINATE_DECIMALS, Diet, VegType, SortBy
+from app.core.constants import COORDINATE_DECIMALS, Diet, SortBy, VegType
 from app.core.errors import InvalidProfile, NotFound
 from app.models.catalogue import Allergen, Dish, Restaurant
-
 from app.schemas import (
-    RestaurantOut, 
-    RestaurantMatch, 
-    RestaurantPage,
-    DishOut,
     DishMatch,
+    DishOut,
     DishPage,
-    MenuOut
+    MenuOut,
+    RestaurantMatch,
+    RestaurantOut,
+    RestaurantPage,
 )
-
 from app.services.delivery import eta_minutes
 
 
@@ -89,20 +87,12 @@ def without_allergens(allergens):
     if not codes:
         return true()
 
-    # excludingg dishes containing any blocked allergen.
+    # Exclude dishes containing any blocked allergen.
     return ~Dish.allergens.any(Allergen.code.in_(codes))
 
 
 def safe_for(profile):
-
-    conditions = []
-
-    conditions.append(diet_condition(profile.diet))
-
-    conditions.append(without_allergens(profile.allergens))
-
-    return conditions
-
+    return [diet_condition(profile.diet), without_allergens(profile.allergens)]
 
 
 def filter_conditions(
@@ -114,20 +104,14 @@ def filter_conditions(
     conditions = []
 
     # Only search restaurants in the user's city.
-    conditions.append(
-        Restaurant.city == profile.city
-    )
+    conditions.append(Restaurant.city == profile.city)
 
     if not filters.include_closed:
-        conditions.append(
-            Restaurant.is_open.is_(True)
-        )
+        conditions.append(Restaurant.is_open.is_(True))
 
     if filters.query:
         for each_word in filters.query.split():
-            conditions.append(
-                Dish.name.icontains(each_word, autoescape=True)
-            )
+            conditions.append(Dish.name.icontains(each_word, autoescape=True))
 
     if filters.restaurant_name:
         conditions.append(
@@ -138,15 +122,10 @@ def filter_conditions(
         )
 
     if filters.cuisine:
-        conditions.append(
-            func.lower(Restaurant.cuisine)
-            == filters.cuisine.lower()
-        )
+        conditions.append(func.lower(Restaurant.cuisine) == filters.cuisine.lower())
 
     if filters.diet:
-        conditions.append(
-            diet_condition(filters.diet)
-        )
+        conditions.append(diet_condition(filters.diet))
 
     if filters.exclude_allergens:
         allergens = find_allergens(
@@ -154,37 +133,24 @@ def filter_conditions(
             filters.exclude_allergens,
         )
 
-        conditions.append(
-            without_allergens(allergens)
-        )
+        conditions.append(without_allergens(allergens))
 
     if filters.max_price is not None:
-        conditions.append(
-            Dish.price <= filters.max_price
-        )
+        conditions.append(Dish.price <= filters.max_price)
 
     if filters.min_rating is not None:
-        conditions.append(
-            rating_column >= filters.min_rating
-        )
+        conditions.append(rating_column >= filters.min_rating)
 
     if filters.min_spice is not None:
-        conditions.append(
-            Dish.spice_level >= filters.min_spice
-        )
+        conditions.append(Dish.spice_level >= filters.min_spice)
 
     if filters.max_spice is not None:
-        conditions.append(
-            Dish.spice_level <= filters.max_spice
-        )
+        conditions.append(Dish.spice_level <= filters.max_spice)
 
     if filters.max_eta_minutes is not None:
-        conditions.append(
-            eta_minutes(profile) <= filters.max_eta_minutes
-        )
+        conditions.append(eta_minutes(profile) <= filters.max_eta_minutes)
 
     return conditions
-
 
 
 def count_matches(session, column, conditions):
@@ -197,7 +163,6 @@ def count_matches(session, column, conditions):
     )
 
     return session.scalar(query)
-
 
 
 def select_dishes(
@@ -217,7 +182,7 @@ def select_dishes(
         .limit(limit)
         .offset(offset)
         .options(
-            selectinload(Dish.restaurant),
+            contains_eager(Dish.restaurant),
             selectinload(Dish.allergens),
         )
     )
@@ -227,13 +192,9 @@ def select_dishes(
     return rows
 
 
-
 def to_restaurant(restaurant, profile):
 
-    can_order = (
-        restaurant.is_open
-        and restaurant.city == profile.city
-    )
+    can_order = restaurant.is_open and restaurant.city == profile.city
 
     return RestaurantOut(
         id=restaurant.id,
@@ -268,8 +229,8 @@ def to_dish(dish, eta):
         prep_minutes=dish.prep_minutes,
         eta_minutes=eta,
     )
-    
-    
+
+
 def search_dishes(session, profile, filters):
 
     conditions = filter_conditions(
@@ -303,7 +264,6 @@ def search_dishes(session, profile, filters):
     items = []
 
     for each_dish, eta in rows:
-
         dish = to_dish(each_dish, eta)
         restaurant = to_restaurant(
             each_dish.restaurant,
@@ -331,12 +291,11 @@ def search_dishes(session, profile, filters):
 
     return DishPage(
         total=total,
-        hidden_by_profile=hidden,
+        hidden_dishes=hidden,
         items=items,
     )
-    
-    
-    
+
+
 def search_restaurants(session, profile, filters):
 
     conditions = filter_conditions(
@@ -381,7 +340,6 @@ def search_restaurants(session, profile, filters):
     items = []
 
     for restaurant, dish_count, price, eta in rows:
-
         restaurant_data = to_restaurant(
             restaurant,
             profile,
@@ -412,13 +370,15 @@ def search_restaurants(session, profile, filters):
         safe_conditions,
     )
 
+    hidden = requested_dishes - safe_dishes
+
     return RestaurantPage(
         total=total,
-        hidden_by_profile=requested_dishes - safe_dishes,
+        hidden_dishes=hidden,
         items=items,
     )
-    
-    
+
+
 def find_restaurant(session, restaurant_id):
 
     restaurant = session.get(
@@ -442,7 +402,6 @@ def get_restaurant(session, profile, restaurant_id):
     return to_restaurant(restaurant, profile)
 
 
-
 def get_menu(session, profile, restaurant_id):
 
     restaurant = get_restaurant(
@@ -451,9 +410,7 @@ def get_menu(session, profile, restaurant_id):
         restaurant_id,
     )
 
-    conditions = [
-        Dish.restaurant_id == restaurant_id
-    ]
+    conditions = [Dish.restaurant_id == restaurant_id]
 
     safe_conditions = conditions + safe_for(profile)
 
@@ -477,6 +434,6 @@ def get_menu(session, profile, restaurant_id):
 
     return MenuOut(
         restaurant=restaurant,
-        hidden_by_profile=total - len(items),
+        hidden_dishes=total - len(items),
         items=items,
     )

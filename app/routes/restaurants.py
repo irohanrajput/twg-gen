@@ -3,17 +3,15 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from app.dependencies import CurrentUser, SessionDep
-
 from app.schemas import (
-    SearchFilters,
     DishPage,
-    RestaurantPage,
-    RestaurantOut,
     MenuOut,
+    RestaurantOut,
+    RestaurantPage,
+    SearchFilters,
+    Text,
 )
-
 from app.services import catalogue
-
 
 router = APIRouter(prefix="/api", tags=["catalogue"])
 
@@ -50,7 +48,7 @@ def search_restaurants(
 
 @router.get("/restaurants/{restaurant_id}")
 def get_restaurant(
-    restaurant_id: str,
+    restaurant_id: Text,
     user: CurrentUser,
     session: SessionDep,
 ) -> RestaurantOut:
@@ -64,7 +62,7 @@ def get_restaurant(
 
 @router.get("/restaurants/{restaurant_id}/menu")
 def get_menu(
-    restaurant_id: str,
+    restaurant_id: Text,
     user: CurrentUser,
     session: SessionDep,
 ) -> MenuOut:

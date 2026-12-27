@@ -194,17 +194,17 @@ class DishMatch(DishOut):
 
 class DishPage(BaseModel):
     total: int
-    hidden_by_profile: int
+    hidden_dishes: int
     items: list[DishMatch]
 
 
 class RestaurantPage(BaseModel):
     total: int
-    hidden_by_profile: int
+    hidden_dishes: int
     items: list[RestaurantMatch]
 
 
 class MenuOut(BaseModel):
     restaurant: RestaurantOut
-    hidden_by_profile: int
+    hidden_dishes: int
     items: list[DishOut]

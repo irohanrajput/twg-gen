@@ -2,7 +2,7 @@ from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse
 
 from app.core.errors import EmailTaken, InvalidProfile, NotFound
-from app.routes import auth, catalogue, evaluation, users, restaurants
+from app.routes import auth, catalogue, evaluation, restaurants, users
 
 app = FastAPI(title="Twiggy Genie")
 app.include_router(auth.router)
@@ -21,12 +21,10 @@ def invalid_profile(request, error):
 def email_taken(request, error):
     return JSONResponse({"detail": str(error)}, status.HTTP_409_CONFLICT)
 
+
 @app.exception_handler(NotFound)
 def not_found(request, error):
-    return JSONResponse(
-        {"detail": str(error)},
-        status.HTTP_404_NOT_FOUND
-    )
+    return JSONResponse({"detail": str(error)}, status.HTTP_404_NOT_FOUND)
 
 
 @app.get("/healthz")
