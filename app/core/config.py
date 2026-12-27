@@ -1,0 +1,15 @@
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.core.constants import JWT_SECRET_MIN_LENGTH
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env")
+
+    database_url: str
+    jwt_secret: str = Field(min_length=JWT_SECRET_MIN_LENGTH)
+    token_lifetime_days: int = Field(default=30, gt=0)
+
+
+settings = Settings()
