@@ -8,6 +8,7 @@ from pydantic import Field, ValidationError
 
 from app.core.config import settings
 from app.core.constants import DEFAULT_PAGE_SIZE, MAX_CART_QUANTITY, MCP_NAME, Diet, SortBy
+from app.core.prompts import MCP_INSTRUCTIONS
 from app.mcp.auth import UserTokenVerifier, user_session
 from app.schemas.cart import CartOut
 from app.schemas.catalogue import (
@@ -26,6 +27,7 @@ from app.services import cart, orders, restaurants, search
 
 mcp = MCPServer(
     MCP_NAME,
+    instructions=MCP_INSTRUCTIONS,
     token_verifier=UserTokenVerifier(),
     auth=AuthSettings(issuer_url=settings.public_url, resource_server_url=None),
     log_level=None,
