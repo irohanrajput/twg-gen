@@ -22,7 +22,7 @@ from app.core.constants import (
     ToolName,
 )
 from app.core.logs import log_error, log_event, log_warning
-from app.core.prompts import NEEDS_YES, PROMPT
+from app.core.prompts import LANGUAGE_NOTE, NEEDS_YES, PROMPT, SEARCH_FIRST
 from app.mcp.server import mcp_app
 from app.models.users import Profile, User
 from app.services.chats import load_messages, save_messages, trim_history
@@ -117,7 +117,8 @@ async def run_loop(
     instructions = make_instructions(user.profile, cart)
 
     messages = load_messages(session, conversation_id)
-    user_message = {"type": MessageType.USER_INPUT, "content": [{"type": "text", "text": text}]}
+    content = [{"type": "text", "text": text}, {"type": "text", "text": LANGUAGE_NOTE}]
+    user_message = {"type": MessageType.USER_INPUT, "content": content}
     messages.append(user_message)
     save_messages(session, conversation_id, [user_message])
 
@@ -142,6 +143,11 @@ async def run_loop(
             )
         stats["input_tokens"] += reply.input_tokens
         stats["output_tokens"] += reply.output_tokens
+
+        if cited_ids and unknown_ids == set(cited_ids):
+            instructions += f"\n{SEARCH_FIRST}"
+            yield format_event(ChatEvent.TEXT, {"text": "\n"})
+            continue
 
         round_start = len(messages)
         messages.extend(reply.messages)
