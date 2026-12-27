@@ -106,6 +106,13 @@ class ToolName(StrEnum):
     PLACE_ORDER = "place_order"
 
 
+class AudioType(StrEnum):
+    WEBM = "audio/webm"
+    MP4 = "audio/mp4"
+    OGG = "audio/ogg"
+
+
+MAX_AUDIO_LENGTH = 2_000_000
 YES_NEEDED = 1
 YES_NEEDED_HIGH_TOTAL = 2
 MAX_ROUNDS = 10

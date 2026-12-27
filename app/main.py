@@ -11,7 +11,7 @@ from app.core.errors import EmailTaken, InvalidInput, NotAllowed, NotFound
 from app.core.logs import configure_logging
 from app.core.middleware import log_requests
 from app.mcp.server import mcp, mcp_app
-from app.routes import auth, cart, catalogue, chat, evaluation, orders, restaurants, users
+from app.routes import auth, cart, catalogue, chat, evaluation, orders, restaurants, speech, users
 from app.services.simulator import run_simulator
 
 WEB_BUILD = Path(__file__).parent.parent / "web" / "dist"
@@ -37,6 +37,7 @@ app.include_router(restaurants.router)
 app.include_router(cart.router)
 app.include_router(orders.router)
 app.include_router(chat.router)
+app.include_router(speech.router)
 
 
 @app.exception_handler(InvalidInput)
