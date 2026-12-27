@@ -9,7 +9,8 @@ Order food from any AI assistant over MCP.
 | Accounts, profiles and test tokens | Done |
 | Search, menus, cart and orders (REST) | Done |
 | MCP server with 8 tools | Done |
-| Genie chat agent and web app | Not started |
+| Genie chat agent (API) | Done |
+| Web app | Not started |
 | Evals | Not started |
 
 ## Setup
@@ -19,6 +20,7 @@ Needs Docker and [uv](https://docs.astral.sh/uv/).
 ```
 cp .env.example .env
 echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
+# add your Gemini key as GEMINI_API_KEY in .env
 docker compose up -d --wait postgres
 uv run alembic upgrade head
 uv run python -m scripts.seed
@@ -57,6 +59,16 @@ npx -y @modelcontextprotocol/inspector --web --transport http \
 ```
 
 Then ask: "Order me a masala dosa under ₹400."
+
+## Chat with Genie
+
+```
+curl -N -X POST http://localhost:8100/api/chat \
+  -H "Authorization: Bearer YOUR_TOKEN" -H "Content-Type: application/json" \
+  -d '{"message": "Order me a masala dosa under 400"}'
+```
+
+The reply streams as events: `text`, `tool_call`, `tool_result`, `cart`, `error` and `done`. Send the `conversation_id` from `done` to continue the chat.
 
 ## MCP tools
 
