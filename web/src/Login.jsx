@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getJson } from "./api.js";
 
 const TRY_IT_DIET = "nonveg";
+const TRY_IT_PATH = "/api/eval/token";
 
 function readLogin(form) {
   return Object.fromEntries(new FormData(form));
@@ -57,7 +58,7 @@ export default function Login({ notice, onLogin }) {
   }
 
   function tryIt() {
-    getToken("/api/eval/token", { diet: TRY_IT_DIET, city: choices.cities[0] });
+    getToken(TRY_IT_PATH, { diet: TRY_IT_DIET, city: choices.cities[0] });
   }
 
   return (
@@ -66,6 +67,7 @@ export default function Login({ notice, onLogin }) {
       <p>Tell Genie what you feel like eating. It orders only after you say yes.</p>
       {message && <p className="error" role="alert">{message}</p>}
       <button onClick={tryIt} disabled={isBusy || !choices}>Try it without an account</button>
+      <p className="hint">Uses the task's <code>{TRY_IT_PATH}</code> endpoint</p>
 
       <details name="account">
         <summary>Log in</summary>
