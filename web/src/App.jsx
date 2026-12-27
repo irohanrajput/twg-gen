@@ -97,7 +97,7 @@ export default function App() {
         <button className="quiet" onClick={handleLogOut}>Log out</button>
       </header>
       <aside>
-        <Cart cart={cart} error={cartError} />
+        <Cart token={token} cart={cart} error={cartError} onCart={showCart} />
         <Orders orders={orders} error={ordersError} />
       </aside>
       <Chat
