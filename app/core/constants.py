@@ -62,6 +62,7 @@ SIMULATOR_CHECK_SECONDS = 1
 
 APP_NAME = "Twiggy Genie"
 MCP_NAME = "twiggyyyyyyyyy"
+LOCAL_HOST = "localhost:*"
 MS_PER_SECOND = 1000
 SERVER_ERROR = "Something went wrong"
 CHAT_ERROR = "Something went wrong. Please try again."

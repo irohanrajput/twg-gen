@@ -4,10 +4,18 @@ from uuid import UUID
 from mcp.server import MCPServer
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field, ValidationError
 
 from app.core.config import settings
-from app.core.constants import DEFAULT_PAGE_SIZE, MAX_CART_QUANTITY, MCP_NAME, Diet, SortBy
+from app.core.constants import (
+    DEFAULT_PAGE_SIZE,
+    LOCAL_HOST,
+    MAX_CART_QUANTITY,
+    MCP_NAME,
+    Diet,
+    SortBy,
+)
 from app.core.prompts import MCP_INSTRUCTIONS
 from app.mcp.auth import UserTokenVerifier, user_session
 from app.schemas.cart import CartOut
@@ -138,4 +146,11 @@ def cancel_order(order_id: UUID) -> OrderOut:
         return orders.cancel_order(session, user, order_id)
 
 
-mcp_app = mcp.streamable_http_app(stateless_http=True, json_response=True)
+mcp_app = mcp.streamable_http_app(
+    stateless_http=True,
+    json_response=True,
+    transport_security=TransportSecuritySettings(
+        allowed_hosts=[settings.site_host, LOCAL_HOST],
+        allowed_origins=[settings.public_url, f"http://{LOCAL_HOST}"],
+    ),
+)

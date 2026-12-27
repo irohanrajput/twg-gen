@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     token_lifetime_days: int = Field(default=30, gt=0)
     order_step_seconds: int = Field(default=30, gt=0)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    site_host: str = "localhost"
     public_url: str = "http://localhost:8100"
     mcp_url: str = "http://localhost:8000/mcp"
     gemini_api_key: str
