@@ -21,7 +21,7 @@ def invalid_profile(request, error):
 def email_taken(request, error):
     return JSONResponse({"detail": str(error)}, status.HTTP_409_CONFLICT)
 
-@app.exception_handler(NotFound):
+@app.exception_handler(NotFound)
 def not_found(request, error):
     return JSONResponse(
         {"detail": str(error)},
