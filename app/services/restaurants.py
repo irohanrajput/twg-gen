@@ -24,8 +24,8 @@ def restaurant_fields(restaurant: Restaurant, profile: Profile) -> dict:
         "cuisine": restaurant.cuisine,
         "rating": restaurant.rating,
         "price_band": restaurant.price_band,
-        "opens_at": restaurant.opens_at,
-        "closes_at": restaurant.closes_at,
+        "opens_at": restaurant.opens_at.isoformat(timespec="minutes"),
+        "closes_at": restaurant.closes_at.isoformat(timespec="minutes"),
         "is_open": restaurant.is_open,
         "can_order": restaurant.is_open and restaurant.city == profile.city,
     }

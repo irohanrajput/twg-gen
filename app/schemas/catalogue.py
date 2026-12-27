@@ -1,5 +1,3 @@
-from datetime import time
-
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.constants import (
@@ -59,8 +57,8 @@ class RestaurantOut(BaseModel):
     cuisine: str
     rating: float
     price_band: int
-    opens_at: time
-    closes_at: time
+    opens_at: str
+    closes_at: str
     is_open: bool
     can_order: bool
 
