@@ -40,3 +40,26 @@ def find_allergens(session, names):
             raise InvalidProfile(f"We can't filter dishes for this allergen: {name}")
         found.add(allergens_by_name[key])
     return list(found)
+
+
+def diet_condition(diet):
+
+    if diet == Diet.VEG:
+        return Dish.veg_type == VegType.VEG
+
+    if diet == Diet.JAIN:
+        return and_(
+            Dish.veg_type == VegType.VEG,
+            Dish.jain_friendly.is_(True),
+        )
+
+    if diet == Diet.EGGETARIAN:
+        return Dish.veg_type.in_([
+            VegType.VEG,
+            VegType.EGG,
+        ])
+
+    if diet == Diet.NONVEG:
+        return true()
+
+    raise InvalidProfile("Invalid diet")
