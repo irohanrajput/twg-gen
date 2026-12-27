@@ -49,6 +49,7 @@ class Dish(Base):
 
     id: Mapped[str] = mapped_column(primary_key=True)
     restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"), index=True)
+    restaurant: Mapped[Restaurant] = relationship()
     name: Mapped[str]
     veg_type: Mapped[str]
     jain_friendly: Mapped[bool]
@@ -59,3 +60,4 @@ class Dish(Base):
     allergens: Mapped[list[Allergen]] = relationship(
         secondary=dish_allergens, order_by=Allergen.code
     )
+    

@@ -1,8 +1,9 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, select, and_, true, case, cast, Integer
+from math import radians, cos
 
-from app.core.constants import COORDINATE_DECIMALS
+from app.core.constants import COORDINATE_DECIMALS, EARTH_RADIUS_KM, DELIVERY_SPEED_KMH, MINUTES_PER_HOUR, Diet, VegType
 from app.core.errors import InvalidProfile
-from app.models.catalogue import Allergen, Restaurant
+from app.models.catalogue import Allergen, Restaurant, Dish
 
 
 def list_cities(session):

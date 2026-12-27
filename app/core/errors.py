@@ -4,3 +4,7 @@ class InvalidProfile(Exception):
 
 class EmailTaken(Exception):
     pass
+
+
+class NotFound(Exception):
+    pass
