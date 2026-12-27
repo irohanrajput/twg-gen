@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy import and_, func, select, true
 from sqlalchemy.orm import contains_eager, selectinload
 
@@ -14,6 +16,8 @@ from app.schemas import (
     RestaurantPage,
 )
 from app.services.delivery import eta_minutes
+
+logger = logging.getLogger(__name__)
 
 
 def list_cities(session):
@@ -231,6 +235,19 @@ def to_dish(dish, eta):
     )
 
 
+def log_search(event, filters, total, hidden):
+    logger.info(
+        event,
+        extra={
+            "fields": {
+                "filters": sorted(filters.model_fields_set),
+                "total": total,
+                "hidden_dishes": hidden,
+            }
+        },
+    )
+
+
 def search_dishes(session, profile, filters):
 
     conditions = filter_conditions(
@@ -288,6 +305,7 @@ def search_dishes(session, profile, filters):
     )
 
     hidden = requested_total - total
+    log_search("dishes_searched", filters, total, hidden)
 
     return DishPage(
         total=total,
@@ -371,6 +389,7 @@ def search_restaurants(session, profile, filters):
     )
 
     hidden = requested_dishes - safe_dishes
+    log_search("restaurants_searched", filters, total, hidden)
 
     return RestaurantPage(
         total=total,

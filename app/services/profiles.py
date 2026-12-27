@@ -1,5 +1,9 @@
+import logging
+
 from app.models.customers import Profile, User
 from app.services.catalogue import find_allergens, find_city
+
+logger = logging.getLogger(__name__)
 
 
 def create_user(session, data, email=None, password_hash=None, is_eval=False):
@@ -37,3 +41,7 @@ def update_profile(session, profile, data):
     for field, value in changes.items():
         setattr(profile, field, value)
     session.commit()
+    logger.info(
+        "profile_updated",
+        extra={"fields": {"user_id": profile.user_id, "changed": sorted(changes)}},
+    )

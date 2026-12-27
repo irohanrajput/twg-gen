@@ -2,9 +2,13 @@ from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse
 
 from app.core.errors import EmailTaken, InvalidProfile, NotFound
+from app.core.logs import RequestLogMiddleware, configure_logging
 from app.routes import auth, catalogue, evaluation, restaurants, users
 
+configure_logging()
+
 app = FastAPI(title="Twiggy Genie")
+app.add_middleware(RequestLogMiddleware)
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(catalogue.router)

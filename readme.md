@@ -77,3 +77,19 @@ and provides deterministic evaluation results.
 
 A production implementation could use a road routing
 engine or an external routing API with traffic information.
+
+## Logging
+
+The app writes one JSON object per line to stderr.
+
+Every response has an `X-Request-ID` header. All log lines
+from that request carry the same `request_id`.
+
+Each request logs its method, path, status, duration and user ID.
+Logins, signups, logouts, rejected tokens, profile changes and
+searches are logged as separate events.
+
+Passwords, tokens, emails, addresses, allergens and search text
+are never logged. Searches log only the names of the filters used.
+
+Set the level with `LOG_LEVEL` (`DEBUG`, `INFO`, `WARNING` or `ERROR`).
