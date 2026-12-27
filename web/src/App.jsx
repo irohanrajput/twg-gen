@@ -3,8 +3,10 @@ import { getJson, logOut, UNAUTHORIZED } from "./api.js";
 import Cart from "./Cart.jsx";
 import Chat from "./Chat.jsx";
 import Login from "./Login.jsx";
+import Orders, { isActive } from "./Orders.jsx";
 
 const TOKEN_KEY = "twiggy-token";
+const ORDER_CHECK_MS = 3000;
 const SESSION_ENDED = "Your session has ended. Please log in again.";
 
 export default function App() {
@@ -12,6 +14,8 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [cart, setCart] = useState(null);
   const [cartError, setCartError] = useState("");
+  const [orders, setOrders] = useState([]);
+  const [ordersError, setOrdersError] = useState("");
   const [chatNumber, setChatNumber] = useState(1);
 
   function enter(newToken) {
@@ -23,6 +27,7 @@ export default function App() {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setCart(null);
+    setOrders([]);
     setNotice(message);
   }, []);
 
@@ -31,10 +36,7 @@ export default function App() {
     setCartError("");
   }, []);
 
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
+  const loadCart = useCallback(() => {
     getJson("/api/cart", { token })
       .then(showCart)
       .catch((error) => {
@@ -44,7 +46,38 @@ export default function App() {
           setCartError(error.message);
         }
       });
-  }, [token, chatNumber, leave, showCart]);
+  }, [token, leave, showCart]);
+
+  const loadOrders = useCallback(() => {
+    getJson("/api/orders", { token })
+      .then((newOrders) => {
+        setOrders(newOrders);
+        setOrdersError("");
+      })
+      .catch((error) => {
+        if (error.status === UNAUTHORIZED) {
+          leave(SESSION_ENDED);
+        } else {
+          setOrdersError(error.message);
+        }
+      });
+  }, [token, leave]);
+
+  useEffect(() => {
+    if (token) {
+      loadCart();
+      loadOrders();
+    }
+  }, [token, chatNumber, loadCart, loadOrders]);
+
+  const hasActiveOrder = orders.some(isActive);
+  useEffect(() => {
+    if (!hasActiveOrder) {
+      return;
+    }
+    const timer = setInterval(loadOrders, ORDER_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [hasActiveOrder, loadOrders]);
 
   function handleLogOut() {
     logOut(token).catch(() => {});
@@ -61,11 +94,17 @@ export default function App() {
         <button className="quiet" onClick={() => setChatNumber(chatNumber + 1)}>New chat</button>
         <button className="quiet" onClick={handleLogOut}>Log out</button>
       </header>
-      <Cart cart={cart} error={cartError} />
+      <aside>
+        <Cart cart={cart} error={cartError} />
+        <Orders orders={orders} error={ordersError} />
+      </aside>
       <Chat
         key={chatNumber}
         token={token}
+        cart={cart}
+        orders={orders}
         onCart={showCart}
+        onOrderChange={loadOrders}
         onSessionEnd={() => leave(SESSION_ENDED)}
       />
     </div>

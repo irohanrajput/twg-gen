@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { streamChat, UNAUTHORIZED } from "./api.js";
+import { DishCard, PreviewCard } from "./Cards.jsx";
+import { OrderCard } from "./Orders.jsx";
 import Reply from "./Reply.jsx";
 
 const MAX_MESSAGE_LENGTH = 1000;
@@ -15,6 +17,20 @@ const TOOL_LABELS = {
   cancel_order: "Cancelling your order",
 };
 
+const ORDER_TOOLS = ["place_order", "cancel_order"];
+
+function findDishes({ name, result }) {
+  if (name === "search_restaurants") {
+    return result.items.flatMap((restaurant) =>
+      restaurant.top_dishes.map((dish) => ({ ...dish, restaurant: restaurant.name })),
+    );
+  }
+  if (name === "get_menu") {
+    return result.items.map((dish) => ({ ...dish, restaurant: result.restaurant.name }));
+  }
+  return [];
+}
+
 function addEvent(entries, { name, data }) {
   const last = entries.at(-1);
   if (name === "text" && last.type === "text") {
@@ -23,7 +39,7 @@ function addEvent(entries, { name, data }) {
   if (name === "tool_result") {
     return [...entries.slice(0, -1), { ...last, ...data }];
   }
-  if (name === "text" || name === "tool_call") {
+  if (name === "text" || name === "tool_call" || name === "dishes") {
     return [...entries, { type: name, ...data }];
   }
   if (name === "error") {
@@ -32,34 +48,64 @@ function addEvent(entries, { name, data }) {
   return entries;
 }
 
-function Entry({ entry }) {
+function ToolCard({ entry, orders, disabled, onSend }) {
+  if (entry.is_error || !entry.result) {
+    return null;
+  }
+  if (entry.name === "preview_order") {
+    return <PreviewCard preview={entry.result} disabled={disabled} onSend={onSend} />;
+  }
+  if (entry.name === "place_order") {
+    const order = orders.find((current) => current.id === entry.result.id);
+    return <OrderCard order={order ?? entry.result} />;
+  }
+  return null;
+}
+
+function Entry({ entry, orders, isBusy, isAnswered, onSend }) {
   if (entry.type === "text") {
     return <Reply text={entry.text} />;
   }
   if (entry.type === "tool_call") {
     return (
-      <details className="tool">
-        <summary>
-          {TOOL_LABELS[entry.name] ?? entry.name}
-          {entry.is_error && <span className="error"> Refused: {entry.result}</span>}
-        </summary>
-        <pre>{JSON.stringify(entry.arguments, null, 2)}</pre>
-        <pre>{JSON.stringify(entry.result, null, 2)}</pre>
-      </details>
+      <>
+        <details className="tool">
+          <summary>
+            {TOOL_LABELS[entry.name] ?? entry.name}
+            {entry.is_error && <span className="error"> Refused: {entry.result}</span>}
+          </summary>
+          <pre>{JSON.stringify(entry.arguments, null, 2)}</pre>
+          <pre>{JSON.stringify(entry.result, null, 2)}</pre>
+        </details>
+        <ToolCard entry={entry} orders={orders} disabled={isBusy || isAnswered} onSend={onSend} />
+      </>
     );
+  }
+  if (entry.type === "dishes") {
+    return entry.dishes.map((dish) => (
+      <DishCard key={dish.id} dish={dish} disabled={isBusy} onSend={onSend} />
+    ));
   }
   return <p className={entry.type}>{entry.text}</p>;
 }
 
-export default function Chat({ token, onCart, onSessionEnd }) {
+export default function Chat({ token, cart, orders, onCart, onOrderChange, onSessionEnd }) {
   const [entries, setEntries] = useState([]);
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const conversationId = useRef(null);
   const stream = useRef(null);
+  const seenDishes = useRef(new Map());
   const messages = useRef(null);
 
   useEffect(() => () => stream.current?.abort(), []);
+
+  function getSuggestedDishes(citedIds, cartItems) {
+    const cartIds = cartItems.map((item) => item.dish_id);
+    return [...new Set(citedIds)]
+      .filter((id) => seenDishes.current.has(id) && !cartIds.includes(id))
+      .map((id) => seenDishes.current.get(id));
+  }
 
   async function send(text) {
     const controller = new AbortController();
@@ -67,14 +113,23 @@ export default function Chat({ token, onCart, onSessionEnd }) {
     setIsBusy(true);
     setEntries((current) => [...current, { type: "user", text }]);
     messages.current.scrollTop = 0;
+    let cartItems = cart?.items ?? [];
 
     try {
       const body = { message: text, conversation_id: conversationId.current };
       for await (const event of streamChat({ token, body, signal: controller.signal })) {
         if (event.name === "cart") {
           onCart(event.data);
+          cartItems = event.data.items;
+        } else if (event.name === "tool_result" && !event.data.is_error) {
+          findDishes(event.data).forEach((dish) => seenDishes.current.set(dish.id, dish));
+          if (ORDER_TOOLS.includes(event.data.name)) {
+            onOrderChange();
+          }
         } else if (event.name === "done") {
           conversationId.current = event.data.conversation_id;
+          const dishes = getSuggestedDishes(event.data.cited_ids, cartItems);
+          setEntries((current) => addEvent(current, { name: "dishes", data: { dishes } }));
         }
         setEntries((current) => addEvent(current, event));
       }
@@ -105,6 +160,8 @@ export default function Chat({ token, onCart, onSessionEnd }) {
     }
   }
 
+  const lastUserEntry = entries.findLastIndex((entry) => entry.type === "user");
+
   return (
     <main className="chat">
       <div className="messages" ref={messages} role="log" aria-busy={isBusy} tabIndex="0">
@@ -119,7 +176,16 @@ export default function Chat({ token, onCart, onSessionEnd }) {
               ))}
             </div>
           )}
-          {entries.map((entry, index) => <Entry key={index} entry={entry} />)}
+          {entries.map((entry, index) => (
+            <Entry
+              key={index}
+              entry={entry}
+              orders={orders}
+              isBusy={isBusy}
+              isAnswered={index < lastUserEntry}
+              onSend={send}
+            />
+          ))}
         </div>
       </div>
       <p className="status" role="status">{isBusy && "Genie is working on it…"}</p>

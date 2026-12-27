@@ -66,8 +66,9 @@ aside {
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
-aside ul { margin: 0; padding: 0; list-style: none; }
-aside li { display: flex; justify-content: space-between; gap: 1rem; }
+aside ul, .card ul { margin: 0; padding: 0; list-style: none; }
+aside ul li, .card ul li { display: flex; justify-content: space-between; gap: 1rem; }
+aside h2 { margin: 1rem 0 0.5rem; }
 aside p { margin: 0.5rem 0; }
 
 .chat {
@@ -107,8 +108,37 @@ aside p { margin: 0.5rem 0; }
 .tool summary { padding: 0.2rem 0; font-weight: 400; }
 .tool pre { max-height: 220px; overflow: auto; white-space: pre-wrap; }
 
+.muted, .card small { color: var(--muted); }
+.card {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin: 0.5rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.card small { display: block; font-size: 0.85rem; }
+.card.dish, .order-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.card.dish { text-align: left; }
+.card.dish:hover:enabled { border-color: var(--accent); background: var(--accent-light); }
+.price { text-align: right; white-space: nowrap; }
+.price strong, .price small, .eta { color: var(--accent) !important; }
+
+.order summary { padding: 0.25rem 0; font-size: 0.85rem; }
+.eta { font-size: 1.25rem; white-space: nowrap; }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.25rem; margin: 0.75rem 0 0.25rem; padding: 0; list-style: none; }
+.steps li { padding-top: 0.25rem; border-top: 4px solid var(--border); color: var(--muted); font-size: 0.7rem; }
+.steps .reached { border-color: var(--accent); color: var(--text); }
+.trip { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
+.road { position: relative; flex: 1; height: 1.75rem; border-bottom: 2px dashed var(--border); }
+.rider { position: absolute; bottom: -4px; color: var(--accent); line-height: 0; transform: translateX(-50%); transition: left 3s linear; }
+@media (prefers-reduced-motion: reduce) { .rider { transition: none; } }
+
 @media (min-width: 800px) {
-  .app { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto minmax(0, 1fr); }
+  .app { grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr); }
   header { grid-column: 1 / -1; }
   aside { grid-column: 2; grid-row: 2; max-height: none; border-bottom: 0; border-left: 1px solid var(--border); }
 }
