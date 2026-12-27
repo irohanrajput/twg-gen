@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { streamChat, UNAUTHORIZED } from "./api.js";
 import { DishCard, PreviewCard } from "./Cards.jsx";
+import Mic from "./Mic.jsx";
 import { OrderCard } from "./Orders.jsx";
 import Reply from "./Reply.jsx";
 
@@ -97,6 +98,9 @@ export default function Chat({ token, cart, orders, onCart, onOrderChange, onSes
   const stream = useRef(null);
   const seenDishes = useRef(new Map());
   const messages = useRef(null);
+  const messageBox = useRef(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const typedText = useRef("");
 
   useEffect(() => () => stream.current?.abort(), []);
 
@@ -148,10 +152,24 @@ export default function Chat({ token, cart, orders, onCart, onOrderChange, onSes
   function submit(event) {
     event.preventDefault();
     const text = draft.trim();
-    if (text && !isBusy) {
+    if (text && !isBusy && !isSpeaking) {
       setDraft("");
       send(text);
     }
+  }
+
+  function startSpeaking() {
+    typedText.current = draft;
+    setIsSpeaking(true);
+  }
+
+  function showSpeech(text) {
+    setDraft(`${typedText.current} ${text}`.trim().slice(0, MAX_MESSAGE_LENGTH));
+  }
+
+  function endSpeaking() {
+    setIsSpeaking(false);
+    messageBox.current.focus();
   }
 
   function sendOnEnter(event) {
@@ -189,18 +207,37 @@ export default function Chat({ token, cart, orders, onCart, onOrderChange, onSes
         </div>
       </div>
       <p className="status" role="status">{isBusy && "Genie is working on it…"}</p>
-      <form onSubmit={submit}>
+      <form className="composer" onSubmit={submit}>
         <textarea
+          ref={messageBox}
           aria-label="Message to Genie"
           placeholder="What are you craving?"
           rows="1"
           maxLength={MAX_MESSAGE_LENGTH}
           value={draft}
+          readOnly={isSpeaking}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={sendOnEnter}
           autoFocus
         />
-        <button disabled={isBusy || !draft.trim()}>Send</button>
+        <div className="actions">
+          <Mic
+            token={token}
+            disabled={isBusy}
+            onStart={startSpeaking}
+            onText={showSpeech}
+            onEnd={endSpeaking}
+          />
+          <button
+            className="round"
+            aria-label="Send"
+            disabled={isBusy || isSpeaking || !draft.trim()}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M12 20V5M5 12l7-7 7 7" />
+            </svg>
+          </button>
+        </div>
       </form>
     </main>
   );

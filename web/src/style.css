@@ -95,8 +95,39 @@ aside p { margin: 0.5rem 0; }
 .bullet { display: list-item; margin-left: 1.25rem !important; }
 .welcome { display: grid; justify-items: start; gap: 0.5rem; }
 .status { min-height: 1.5rem; margin: 0 0 0.5rem; color: var(--muted); }
-.chat form { display: flex; align-items: end; gap: 0.5rem; }
-.chat textarea { flex: 1; min-width: 0; max-height: 8rem; resize: none; field-sizing: content; }
+.composer {
+  position: relative;
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+}
+.composer:focus-within { border-color: var(--accent); }
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 8rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  resize: none;
+  field-sizing: content;
+}
+.actions { display: flex; align-items: center; gap: 0.5rem; }
+.actions small { position: absolute; top: 100%; left: 1.25rem; padding-top: 0.25rem; color: var(--muted); }
+.actions .error { color: var(--error); }
+.round { display: grid; flex-shrink: 0; place-items: center; width: 44px; padding: 0; border-radius: 50%; }
+
+.listening { animation: listening 1.2s ease-out infinite; }
+@keyframes listening {
+  from { box-shadow: 0 0 0 0 var(--accent); }
+  to { box-shadow: 0 0 0 12px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .listening { animation: none; } }
 
 .tool {
   margin: 0.4rem 0;

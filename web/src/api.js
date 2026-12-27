@@ -37,6 +37,20 @@ export function logOut(token) {
   return request("/api/auth/logout", { token, body: {} });
 }
 
+function toBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function transcribe(token, recording) {
+  const body = { audio: await toBase64(recording), type: recording.type.split(";")[0] };
+  return getJson("/api/speech", { token, body });
+}
+
 function parseEvent(block) {
   const [nameLine, dataLine] = block.split("\n");
   return {
