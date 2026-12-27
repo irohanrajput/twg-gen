@@ -109,12 +109,16 @@ def save_quantity(session: Session, user: User, dish: Dish, quantity: int) -> No
         current_item.quantity = quantity
 
 
-def add_to_cart(session: Session, user: User, dish_id: str, quantity: int) -> CartOut:
-    lock_cart(session, user)
+def get_dish(session: Session, dish_id: str) -> Dish:
     dish = session.get(Dish, dish_id)
     if dish is None:
         raise NotFound("Dish not found")
+    return dish
 
+
+def add_to_cart(session: Session, user: User, dish_id: str, quantity: int) -> CartOut:
+    lock_cart(session, user)
+    dish = get_dish(session, dish_id)
     item = session.get(CartItem, (user.id, dish_id))
     if item is not None:
         quantity += item.quantity
@@ -134,6 +138,16 @@ def update_cart_item(session: Session, user: User, dish_id: str, quantity: int) 
         session.delete(item)
     else:
         save_quantity(session, user, item.dish, quantity)
+    session.commit()
+    return view_cart(session, user)
+
+
+def set_cart_item(session: Session, user: User, dish_id: str, quantity: int) -> CartOut:
+    if quantity == 0:
+        return update_cart_item(session, user, dish_id, quantity)
+
+    lock_cart(session, user)
+    save_quantity(session, user, get_dish(session, dish_id), quantity)
     session.commit()
     return view_cart(session, user)
 

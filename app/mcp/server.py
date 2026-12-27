@@ -100,12 +100,11 @@ def add_to_cart(
     dish_id: Text,
     quantity: Annotated[int, Field(ge=0, le=MAX_CART_QUANTITY)] = 1,
 ) -> CartOut:
-    """Add a dish to the cart. The quantity is added to what is already there.
-    Quantity 0 removes the dish. A cart holds dishes from one restaurant only."""
+    """Add a dish to the cart or change its quantity. The quantity is the total the cart
+    should hold: to add one more when it has 1, send 2. Quantity 0 removes the dish.
+    A cart holds dishes from one restaurant only."""
     with user_session() as (session, user):
-        if quantity == 0:
-            return cart.update_cart_item(session, user, dish_id, quantity)
-        return cart.add_to_cart(session, user, dish_id, quantity)
+        return cart.set_cart_item(session, user, dish_id, quantity)
 
 
 @mcp.tool()

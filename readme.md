@@ -139,7 +139,7 @@ The reply streams as events: `text`, `tool_call`, `tool_result`, `cart`, `error`
 |---|---|
 | `search_restaurants` | Finds restaurants in the user's city by dish, cuisine, price, rating, spice or delivery time |
 | `get_menu` | Lists the dishes at a restaurant that are safe for the user |
-| `add_to_cart` | Adds a dish; quantity 0 removes it |
+| `add_to_cart` | Adds a dish or sets its quantity; quantity 0 removes it |
 | `view_cart` | Shows the cart, total and delivery time |
 | `preview_order` | Checks the cart and returns a confirmation ID, valid for 10 minutes |
 | `place_order` | Places the order; needs an unused, unexpired confirmation ID |
