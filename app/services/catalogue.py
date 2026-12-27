@@ -47,6 +47,9 @@ def find_allergens(session: Session, names: list[str]) -> list[Allergen]:
     for name in names:
         key = name.lower().replace(" ", "_").replace("-", "_")
         if key not in allergens_by_name:
-            raise InvalidInput(f"We can't filter dishes for this allergen: {name}")
+            codes = ", ".join(sorted({allergen.code for allergen in allergens_by_name.values()}))
+            raise InvalidInput(
+                f"We can't filter dishes for this allergen: {name}. We can filter: {codes}"
+            )
         found.add(allergens_by_name[key])
     return list(found)
