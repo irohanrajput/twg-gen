@@ -1,45 +1,38 @@
 import json
 from dataclasses import dataclass
 from datetime import date
-from enum import StrEnum
 
+from app.core.config import settings
+from app.core.constants import MS_PER_SECOND
 from evals.client import Turn
-
-MODEL = "gemini-3.5-flash-lite"
-PRICE_SOURCE = "https://aistudio.google.com/docs/pricing"
-PRICE_CHECKED_ON = "2026-12-27"
-INPUT_USD_PER_MILLION = 0.30
-OUTPUT_USD_PER_MILLION = 2.50
-MILLION = 1_000_000
-MS_PER_SECOND = 1000
-
-LIMITATIONS = """### Limitations
-
-- A clarifying question is any reply with a question mark that leaves the cart empty.
-- A refusal is any reply with a word such as "can't" or "allergy".
-- An offered dish is one in the cart, or one from a tool result that the reply names. Sizes such as
-  "(Large)" are ignored when matching names. An unsafe dish that is only mentioned is not counted.
-- Whether a dish matches the request (a biryani, a dessert, spicy, light) is not checked.
-- Some cities don't sell what is asked for: intents 5, 15 and 29 (biryani), 20 and 34 (a dessert
-  under ₹150). Genie fails these if it only says so and offers nothing else.
-- "yes" is sent even if the last question was not a yes/no question.
-- Cost uses the paid list price without cache discounts. Replies cut off before the end count as 0.
-"""
-
-
-class Status(StrEnum):
-    PASS = "pass"
-    FAIL = "FAIL"
-    ERROR = "ERROR"
+from evals.constants import (
+    INPUT_USD_PER_MILLION,
+    LIMITATIONS,
+    MILLION,
+    NOT_CONSTRAINTS,
+    OUTPUT_USD_PER_MILLION,
+    PRICE_CHECKED_ON,
+    PRICE_SOURCE,
+    Status,
+)
 
 
 @dataclass
 class Result:
     intent: dict
     turns: list[Turn]
-    status: Status
-    violations: list[str]
-    reasons: list[str]
+    broken_rules: list[str]
+    error: str | None
+
+    @property
+    def status(self) -> Status:
+        if self.error:
+            return Status.ERROR
+        return Status.FAIL if self.broken_rules else Status.PASS
+
+    @property
+    def reason(self) -> str:
+        return self.error or ", ".join(self.broken_rules)
 
     @property
     def tool_calls(self) -> int:
@@ -62,17 +55,17 @@ def average(values: list[float]) -> float:
 
 
 def table_row(result: Result) -> str:
-    why = "; ".join(result.violations + result.reasons).replace("|", "/").replace("\n", " ")
     return (
         f"| {result.intent['id']} | {result.intent['text']} | {result.status} "
-        f"| {result.tool_calls} | {sum(result.seconds):.1f} s | ${result.cost:.4f} | {why} |"
+        f"| {result.tool_calls} | {sum(result.seconds):.1f} s | ${result.cost:.4f} "
+        f"| {result.reason} |"
     )
 
 
 def summary(results: list[Result]) -> str:
     scored = [result for result in results if result.status != Status.ERROR]
     passed = [result for result in scored if result.status == Status.PASS]
-    violations = sum(len(result.violations) for result in results)
+    violations = sum(len(set(result.broken_rules) - NOT_CONSTRAINTS) for result in scored)
     seconds = [second for result in scored for second in result.seconds]
     success = f"{len(passed)} of {len(scored)}"
     if scored:
@@ -80,7 +73,7 @@ def summary(results: list[Result]) -> str:
 
     return f"""## Evals
 
-{len(results)} intents run with {MODEL} on {date.today()}.
+{len(results)} intents run with {settings.gemini_model} on {date.today()}.
 
 | Metric | Result |
 |---|---|
@@ -100,17 +93,15 @@ ${INPUT_USD_PER_MILLION:.2f} input and ${OUTPUT_USD_PER_MILLION:.2f} output per 
 
 
 def details(result: Result) -> str:
-    lines = [f"### Intent {result.intent['id']}: {result.status}", ""]
-    for reason in result.violations + result.reasons:
-        lines.append(f"- {reason}")
-    lines += ["", "```", f"Profile: {json.dumps(result.intent['profile'])}"]
+    lines = [
+        f"### Intent {result.intent['id']}: {result.reason}",
+        "```",
+        f"Profile: {json.dumps(result.intent['profile'])}",
+    ]
     for turn in result.turns:
         lines.append(f"User: {turn.message}")
         for call in turn.tool_calls:
             lines.append(f"Tool: {call['name']} {json.dumps(call['arguments'])}")
-        for tool_result in turn.tool_results:
-            if tool_result["is_error"]:
-                lines.append(f"Refused: {tool_result['name']}: {tool_result['result']}")
         lines.append(f"Genie: {turn.reply.replace('```', '')}")
         lines.append(f"Cart: {json.dumps(turn.cart.get('items'))}")
         lines.append(f"Orders: {json.dumps([order['items'] for order in turn.orders])}")

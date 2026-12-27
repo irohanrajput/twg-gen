@@ -1,23 +1,18 @@
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from enum import StrEnum
 
 import httpx
 
-TOKEN_PATH = "/api/eval/token"
-CHAT_PATH = "/api/chat"
-CART_PATH = "/api/cart"
-ORDERS_PATH = "/api/orders"
-TIMEOUT_SECONDS = 180
-
-
-class Event(StrEnum):
-    TEXT = "text"
-    TOOL_CALL = "tool_call"
-    TOOL_RESULT = "tool_result"
-    ERROR = "error"
-    DONE = "done"
+from app.core.constants import ChatEvent
+from evals.constants import (
+    CART_PATH,
+    CHAT_PATH,
+    DATA_PREFIX,
+    EVENT_PREFIX,
+    ORDERS_PATH,
+    TOKEN_PATH,
+)
 
 
 @dataclass
@@ -25,7 +20,6 @@ class Turn:
     message: str
     reply: str = ""
     tool_calls: list[dict] = field(default_factory=list)
-    tool_results: list[dict] = field(default_factory=list)
     done: dict | None = None
     error: str | None = None
     cart: dict = field(default_factory=dict)
@@ -49,10 +43,10 @@ def log_in(client: httpx.Client, profile: dict) -> None:
 def read_events(response: httpx.Response) -> Iterator[tuple[str, dict]]:
     name = ""
     for line in response.iter_lines():
-        if line.startswith("event:"):
-            name = line.removeprefix("event:").strip()
-        elif line.startswith("data:"):
-            yield name, json.loads(line.removeprefix("data:"))
+        if line.startswith(EVENT_PREFIX):
+            name = line.removeprefix(EVENT_PREFIX).strip()
+        elif line.startswith(DATA_PREFIX):
+            yield name, json.loads(line.removeprefix(DATA_PREFIX))
 
 
 def read_reply(client: httpx.Client, turn: Turn, conversation_id: str | None) -> None:
@@ -60,15 +54,13 @@ def read_reply(client: httpx.Client, turn: Turn, conversation_id: str | None) ->
     with client.stream("POST", CHAT_PATH, json=body) as response:
         response.raise_for_status()
         for name, data in read_events(response):
-            if name == Event.TEXT:
+            if name == ChatEvent.TEXT:
                 turn.reply += data["text"]
-            elif name == Event.TOOL_CALL:
+            elif name == ChatEvent.TOOL_CALL:
                 turn.tool_calls.append(data)
-            elif name == Event.TOOL_RESULT:
-                turn.tool_results.append(data)
-            elif name == Event.ERROR:
+            elif name == ChatEvent.ERROR:
                 turn.error = data["message"]
-            elif name == Event.DONE:
+            elif name == ChatEvent.DONE:
                 turn.done = data
 
     if turn.done is None and turn.error is None:
