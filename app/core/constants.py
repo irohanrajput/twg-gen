@@ -25,6 +25,7 @@ MAX_BUDGET = 100_000
 COORDINATE_DECIMALS = 5
 EVAL_ADDRESS = "City centre"
 
+
 class SortBy(StrEnum):
     RATING = "rating"
     PRICE = "price"
@@ -33,7 +34,7 @@ class SortBy(StrEnum):
 
 MAX_RATING = 5
 MAX_SPICE = 5
-MAX_ETA_MINUTES = 45
+MAX_ETA_MINUTES = 180
 
 DEFAULT_PAGE_SIZE = 10
 MAX_PAGE_SIZE = 50

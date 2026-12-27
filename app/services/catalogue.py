@@ -1,9 +1,8 @@
-from sqlalchemy import func, select, and_, true, case, cast, Integer
-from math import radians, cos
+from sqlalchemy import and_, func, select, true
 
-from app.core.constants import COORDINATE_DECIMALS, EARTH_RADIUS_KM, DELIVERY_SPEED_KMH, MINUTES_PER_HOUR, Diet, VegType
+from app.core.constants import COORDINATE_DECIMALS, Diet, VegType
 from app.core.errors import InvalidProfile
-from app.models.catalogue import Allergen, Restaurant, Dish
+from app.models.catalogue import Allergen, Dish, Restaurant
 
 
 def list_cities(session):
@@ -54,10 +53,12 @@ def diet_condition(diet):
         )
 
     if diet == Diet.EGGETARIAN:
-        return Dish.veg_type.in_([
-            VegType.VEG,
-            VegType.EGG,
-        ])
+        return Dish.veg_type.in_(
+            [
+                VegType.VEG,
+                VegType.EGG,
+            ]
+        )
 
     if diet == Diet.NONVEG:
         return true()
@@ -76,6 +77,15 @@ def without_allergens(allergens):
         return true()
 
     # excludingg dishes containing any blocked allergen.
-    return ~Dish.allergens.any(
-        Allergen.code.in_(codes)
-    )
+    return ~Dish.allergens.any(Allergen.code.in_(codes))
+
+
+def safe_for(profile):
+
+    conditions = []
+
+    conditions.append(diet_condition(profile.diet))
+
+    conditions.append(without_allergens(profile.allergens))
+
+    return conditions

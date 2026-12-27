@@ -60,4 +60,3 @@ class Dish(Base):
     allergens: Mapped[list[Allergen]] = relationship(
         secondary=dish_allergens, order_by=Allergen.code
     )
-    
