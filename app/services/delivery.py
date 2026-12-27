@@ -16,6 +16,7 @@ def distance_km(profile: Profile) -> ColumnElement[float]:
     lat_part = func.power(func.sin((restaurant_lat - user_lat) / 2), 2)
     lng_part = func.power(func.sin((restaurant_lng - user_lng) / 2), 2)
     haversine = lat_part + cos(user_lat) * func.cos(restaurant_lat) * lng_part
+    haversine = func.least(1.0, func.greatest(0.0, haversine))
 
     return 2 * EARTH_RADIUS_KM * func.asin(func.sqrt(haversine))
 
