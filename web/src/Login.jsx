@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJson } from "./api.js";
 
-const TRY_IT_DIET = "nonveg";
-const TRY_IT_PATH = "/api/eval/token";
+const TEST_ACCOUNT = { email: "nonveg@example.com", password: "twiggy-demo-2026" };
 
 function readLogin(form) {
   return Object.fromEntries(new FormData(form));
@@ -57,32 +56,28 @@ export default function Login({ notice, onLogin }) {
     };
   }
 
-  function tryIt() {
-    getToken(TRY_IT_PATH, { diet: TRY_IT_DIET, city: choices.cities[0] });
-  }
-
   return (
     <main className="login">
       <h1>Twiggy Genie</h1>
       <p>Tell Genie what you feel like eating. It orders only after you say yes.</p>
       {message && <p className="error" role="alert">{message}</p>}
-      <button onClick={tryIt} disabled={isBusy || !choices}>Try it without an account</button>
-      <p className="hint">Uses the task's <code>{TRY_IT_PATH}</code> endpoint</p>
-
-      <details name="account">
-        <summary>Log in</summary>
-        <form onSubmit={submitTo("/api/auth/login", readLogin)}>
-          <label>Email <input name="email" type="email" autoComplete="email" required /></label>
-          <label>
-            Password
-            <input name="password" type="password" autoComplete="current-password" required />
-          </label>
-          <button disabled={isBusy}>Log in</button>
-        </form>
-      </details>
+      <form onSubmit={submitTo("/api/auth/login", readLogin)}>
+        <p className="hint">A test account is already filled in. Just press Log in.</p>
+        <label>
+          Email
+          <input name="email" type="email" autoComplete="email"
+            defaultValue={TEST_ACCOUNT.email} required />
+        </label>
+        <label>
+          Password
+          <input name="password" type="password" autoComplete="current-password"
+            defaultValue={TEST_ACCOUNT.password} required />
+        </label>
+        <button disabled={isBusy}>Log in</button>
+      </form>
 
       {choices && (
-        <details name="account">
+        <details>
           <summary>Create an account</summary>
           <form onSubmit={submitTo("/api/auth/signup", readSignup)}>
             <label>Email <input name="email" type="email" autoComplete="email" required /></label>
