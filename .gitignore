@@ -6,7 +6,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .DS_Store
-tests/
 CLAUDE.md
 web/node_modules/
 web/dist/
