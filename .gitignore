@@ -8,3 +8,5 @@ __pycache__/
 .DS_Store
 tests/
 CLAUDE.md
+web/node_modules/
+web/dist/
