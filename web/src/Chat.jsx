@@ -6,7 +6,12 @@ import { OrderCard } from "./Orders.jsx";
 import Reply from "./Reply.jsx";
 
 const MAX_MESSAGE_LENGTH = 1000;
-const EXAMPLES = ["Something spicy under ₹300", "A masala dosa", "A light dinner for two"];
+const MEALS = [
+  { firstHour: 19, examples: ["Something good for dinner", "Something spicy under ₹300", "A light dinner for two"] },
+  { firstHour: 16, examples: ["An evening snack", "Pani puri", "Something sweet"] },
+  { firstHour: 11, examples: ["Something good for lunch", "A veg thali", "Biryani under ₹300"] },
+  { firstHour: 5, examples: ["Something good for breakfast", "A masala dosa", "Something healthy"] },
+];
 const TOOL_LABELS = {
   search_restaurants: "Searching restaurants",
   get_menu: "Reading the menu",
@@ -20,6 +25,12 @@ const TOOL_LABELS = {
 };
 
 const ORDER_TOOLS = ["place_order", "cancel_order"];
+
+function getExamples() {
+  const hour = new Date().getHours();
+  const meal = MEALS.find(({ firstHour }) => hour >= firstHour) ?? MEALS[0];
+  return meal.examples;
+}
 
 function findDishes({ name, result }) {
   if (name === "search_restaurants") {
@@ -191,7 +202,7 @@ export default function Chat({ token, cart, orders, onCart, onOrderChange, onSes
           {entries.length === 0 && (
             <div className="welcome">
               <h2>What would you like to eat?</h2>
-              {EXAMPLES.map((example) => (
+              {getExamples().map((example) => (
                 <button key={example} className="quiet" onClick={() => send(example)}>
                   {example}
                 </button>

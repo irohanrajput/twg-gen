@@ -37,6 +37,7 @@ from app.services.catalogue import list_cities
 from app.services.chats import load_messages, save_messages, trim_history
 from app.services.citations import find_ids, find_unknown_ids, hide_citations
 from app.services.favourites import has_ordered
+from app.services.meals import describe_time
 from app.services.model import ModelReply, ask_model
 from app.services.preferences import USER_PROFILE_TOOL, use_user_profile
 
@@ -132,6 +133,7 @@ def make_instructions(
         f"Budget: {profile.default_budget or 'not set'}. "
         f"Likes: {json.dumps(profile.likes)}. "
         f"Has ordered before: {'yes' if has_ordered_before else 'no'}.\n"
+        f"Time: {describe_time()}.\n"
         f"Current cart: {json.dumps(cart)}"
     )
 

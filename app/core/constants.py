@@ -55,6 +55,18 @@ TOP_DISHES = 3
 USUAL_DISHES = 3
 USUAL_RESTAURANTS = 2
 
+TIME_ZONE = "Asia/Kolkata"
+
+
+class Meal(StrEnum):
+    BREAKFAST = "breakfast"
+    LUNCH = "lunch"
+    SNACKS = "evening snacks"
+    DINNER = "dinner"
+
+
+FIRST_MEAL_HOURS = {Meal.BREAKFAST: 5, Meal.LUNCH: 11, Meal.SNACKS: 16, Meal.DINNER: 19}
+
 EARTH_RADIUS_KM = 6371
 DELIVERY_SPEED_KMH = 20
 MINUTES_PER_HOUR = 60
