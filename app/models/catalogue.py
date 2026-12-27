@@ -5,6 +5,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 
+ALLERGENS_VALID = "allergens <@ ARRAY['peanut','tree_nut','dairy','gluten','soy','egg','shellfish']"
+
 
 class Restaurant(Base):
     __tablename__ = "restaurants"
@@ -27,10 +29,7 @@ class Dish(Base):
     __tablename__ = "dishes"
     __table_args__ = (
         CheckConstraint("veg_type IN ('veg', 'egg', 'nonveg')", name="dish_veg_type_valid"),
-        CheckConstraint(
-            "allergens <@ ARRAY['peanut','tree_nut','dairy','gluten','soy','egg','shellfish']",
-            name="dish_allergens_valid",
-        ),
+        CheckConstraint(ALLERGENS_VALID, name="dish_allergens_valid"),
     )
 
     id: Mapped[str] = mapped_column(primary_key=True)
