@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     order_step_seconds: int = Field(default=30, gt=0)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     public_url: str = "http://localhost:8200"
+    gemini_api_key: str
+    gemini_model: str = "gemini-helium"
 
 
 settings = Settings()
