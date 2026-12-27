@@ -12,7 +12,7 @@ If Genie ever needs several agents or long workflows that pause for hours, I wou
 
 The REST API, the MCP server and Genie are one FastAPI app. They all call the same functions in `app/services`, so a rule like "no peanuts for this user" is written once and can't be skipped by coming in through MCP. The cost is that they share one server and can't be scaled separately.
 
-## Genie uses our own MCP server
+## Genie uses my own MCP server
 
 Genie could call the service functions directly. It goes through the MCP server instead, so it gets the same 8 ordering tools and the same refusals as any outside assistant, and each chat also tests the MCP server. Its ninth tool, `user_profile`, is the only one that runs outside the MCP server. The call stays inside the app and doesn't use the network. It adds a little work to every tool call.
 
@@ -56,7 +56,7 @@ I ran all 40 evals five times on a larger Gemini model and five times on Flash-L
 | Average time per message | 10.5 s | 2.9 s |
 | Cost for 40 requests | $1.26 | $0.13 |
 
-Flash-Lite is more careless with facts. It suggested cuisines we don't have, which is one reason for the next decision.
+Flash-Lite is more careless with facts. It suggested cuisines that aren't in the data, which is one reason for the next decision.
 
 ## Genie has to cite dish IDs
 

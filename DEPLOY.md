@@ -14,7 +14,7 @@ Secrets are in a `.env` file on the server and are not in this repo. Pushing to 
 
 ## Deploying a new version
 
-On the server, `.env` needs `SITE_HOST` (the hostname), `PUBLIC_URL` (`https://` plus the hostname), and its own `POSTGRES_PASSWORD`, `JWT_SECRET` and `GEMINI_API_KEY`. Then:
+On the server, copy `.env.example` to `.env`. Set `SITE_HOST` to the hostname, `PUBLIC_URL` to `https://` plus the hostname, and give it its own `POSTGRES_PASSWORD`, `JWT_SECRET` and `GEMINI_API_KEY`. Then:
 
 ```bash
 export COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml

@@ -78,14 +78,14 @@ Genie is a plain Python loop in `app/services/genie.py`. It uses no agent framew
 1. The page sends the text to `POST /api/chat`.
 2. Genie builds the instructions: the fixed prompt, the user's city, diet, allergies, budget and likes, the time in India, and the current cart. It gets the list of tools from the MCP server and adds `user_profile`, its own tool.
 3. It sends the instructions, the recent chat and the tools to Gemini, and streams the text to the page as it arrives.
-4. If Gemini asks for tools, Genie calls them on our own MCP server with the user's token (`user_profile` runs inside the app), saves the results and goes back to step 3.
+4. If Gemini asks for tools, Genie calls them on the app's own MCP server with the user's token (`user_profile` runs inside the app), saves the results and goes back to step 3.
 5. If Gemini asks for no tools, the turn is over. After 10 rounds Genie gives up and says so.
 
 ```mermaid
 flowchart LR
     message[User message] --> model[Ask Gemini]
     model -->|wants a tool| check{place_order?}
-    check -->|no| tool[Call the MCP tool]
+    check -->|no| tool[Call the tool]
     check -->|yes| reply{Has the user replied since the preview?}
     reply -->|yes| tool
     reply -->|no| refuse[Refuse and tell Gemini why]
@@ -150,7 +150,7 @@ Orders are simulated. A loop inside the app checks once a second for orders that
 
 An order can have dishes from several restaurants and arrives as one delivery. Its delivery time is that of the slowest dish.
 
-When an order is placed, we save its total delivery time and its travel time, which is the distance to the user at 20 km/h. Before pickup, the minutes left are the preparation time that remains plus the travel time. On the way, they are the share of the travel time that remains. `track_order` and the page show the same number.
+When an order is placed, the app saves its total delivery time and its travel time, which is the distance to the user at 20 km/h. Before pickup, the minutes left are the preparation time that remains plus the travel time. On the way, they are the share of the travel time that remains. `track_order` and the page show the same number.
 
 ## Voice
 

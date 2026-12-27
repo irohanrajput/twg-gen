@@ -58,11 +58,11 @@ The other 3 weren't really Genie's fault. One asked for a dessert under ₹150 i
 
 A message took about 10 seconds. I ran all 40 requests five times on each model. Flash-Lite passed 188 of 200 against 187, took 2.9 s per message, and cost $0.13 per run where the larger model cost $1.26. I switched to it.
 
-### 3. Genie offered food we don't have
+### 3. Genie offered food that isn't in the data
 
-I read the saved chats for "chinese food, I am allergic to soy". In 17 of 25, Genie offered something like Thai or Italian, which isn't in our data. The script had passed most of them, so the score looked better than it was.
+I read the saved chats for "chinese food, I am allergic to soy". In 17 of 25, Genie offered something like Thai or Italian, which isn't in the data. The script had passed most of them, so the score looked better than it was.
 
-Genie now has to cite the ID of every dish it suggests, and code checks the IDs. In the two runs after that, none of these replies offered food we don't have.
+Genie now has to cite the ID of every dish it suggests, and code checks the IDs. In the two runs after that, none of these replies offered food that isn't there.
 
 ### 4. Genie stopped asking questions
 
@@ -90,7 +90,7 @@ I had added checks that the task doesn't ask for, such as finishing the order wi
 | Genie | We don't serve Chinese food, but how about North Indian or South Indian instead? You might like Paneer Butter Masala from Tadka Cafe 73 for ₹409 or Masala Dosa from Chaat Hub 1 for ₹343. |
 | Result | Fail: it cited no dish ID, and the script doesn't know "don't serve" as a refusal |
 
-It failed again in 2 of 6 repeats. Genie did offer other food, so this is partly a limit of the word check, which I left as it is. The reply also has a real mistake: we do serve Chinese food, but none of it was safe for this user. I haven't fixed that.
+It failed again in 2 of 6 repeats. Genie did offer other food, so this is partly a limit of the word check, which I left as it is. The reply also has a real mistake: the data does have Chinese food, but none of it was safe for this user. I haven't fixed that.
 
 ### 7. The city menu broke two things
 

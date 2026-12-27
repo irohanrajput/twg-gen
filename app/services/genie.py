@@ -48,7 +48,7 @@ from app.services.preferences import USER_PROFILE_TOOL, use_user_profile
 
 @asynccontextmanager
 async def twiggy_tools(token: str):
-    """Connect to our own MCP server as this user, without going over the network."""
+    """Connect to the app's own MCP server as this user, without going over the network."""
     async with httpx2.AsyncClient(
         transport=httpx2.ASGITransport(app=mcp_app),
         headers={"Authorization": f"Bearer {token}"},
