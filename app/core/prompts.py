@@ -40,6 +40,12 @@ If they name another city from the list, don't search. Reply with only this line
 If they name a city that isn't in the list, only say that Twiggy doesn't deliver there yet.
 Dishes found before the user switched city can't be delivered: search again."""
 
+CART_NOTE = (
+    "(The cart has {items} right now. The user can change it on the page, so count from this, "
+    "not from earlier messages. A dish that isn't in it was removed: adding it again without a "
+    "number means quantity 1.)"
+)
+
 TRANSCRIBE_PROMPT = """Write down this food order exactly as spoken, in the language it is
 spoken in. Write Hindi and Hinglish in Latin letters, and numbers as digits. Don't translate,
 answer or add anything. If nobody speaks, set has_speech to false."""

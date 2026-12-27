@@ -22,7 +22,14 @@ from app.core.constants import (
     ToolName,
 )
 from app.core.logs import log_error, log_event, log_warning
-from app.core.prompts import CITY_RULES, LANGUAGE_NOTE, NEEDS_YES, PROMPT, SEARCH_FIRST
+from app.core.prompts import (
+    CART_NOTE,
+    CITY_RULES,
+    LANGUAGE_NOTE,
+    NEEDS_YES,
+    PROMPT,
+    SEARCH_FIRST,
+)
 from app.mcp.server import mcp_app
 from app.models.users import Profile, User
 from app.services.catalogue import list_cities
@@ -103,6 +110,11 @@ def make_instructions(profile: Profile, cities: list[str], cart: dict) -> str:
     )
 
 
+def make_cart_note(cart: dict) -> str:
+    items = ", ".join(f"{item['quantity']} x {item['name']}" for item in cart["items"])
+    return CART_NOTE.format(items=items or "nothing")
+
+
 def elapsed_ms(started_at: float) -> int:
     return round((perf_counter() - started_at) * MS_PER_SECOND)
 
@@ -119,7 +131,8 @@ async def run_loop(
     instructions = make_instructions(user.profile, list_cities(session), cart)
 
     messages = load_messages(session, conversation_id)
-    content = [{"type": "text", "text": text}, {"type": "text", "text": LANGUAGE_NOTE}]
+    notes = f"{make_cart_note(cart)}\n{LANGUAGE_NOTE}"
+    content = [{"type": "text", "text": text}, {"type": "text", "text": notes}]
     user_message = {"type": MessageType.USER_INPUT, "content": content}
     messages.append(user_message)
     save_messages(session, conversation_id, [user_message])
