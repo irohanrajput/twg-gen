@@ -2,15 +2,15 @@
 
 All scores here are from 27 December 2026.
 
-| | First run | Last run on the live server | Current version, on my machine |
-|---|---|---|---|
-| Passed | 28 of 40 | 39 of 40 | 40 of 40 |
-| Diet, allergy or order rules broken | 0 | 0 | 0 |
-| Average tool calls per request | 4.3 | 2.0 | 2.2 |
-| Average time per message | 9.5 s | 3.5 s | 2.0 s |
-| Cost for all 40 | $1.31 | $0.10 | $0.15 |
+| | First run | Current version, on the live server |
+|---|---|---|
+| Passed | 28 of 40 | 40 of 40 |
+| Diet, allergy or order rules broken | 0 | 0 |
+| Average tool calls per request | 4.3 | 2.0 |
+| Average time per message | 9.5 s | 2.9 s |
+| Cost for all 40 | $1.31 | $0.14 |
 
-The live run is from before the latest prompt changes. Part of the rise from 28 to 40 comes from easier checks, not only from a better Genie. [Step 5](#5-i-removed-my-own-rules) explains that.
+Part of the rise from 28 to 40 comes from easier checks, not only from a better Genie. [Step 5](#5-i-removed-my-own-rules) explains that.
 
 ## How it works
 
@@ -38,6 +38,9 @@ Oldest first. No run broke a diet, allergy or order rule.
 | City menu, final wording | Gemini 3.5 Flash-Lite | 40 |
 | Four or five dishes, long lists and a cart note | Gemini 3.5 Flash-Lite | 40, 40, 40, 40 |
 | Usual dishes, likes and time of day | Gemini 3.5 Flash-Lite | 40 |
+| Shared carts, first wording | Gemini 3.5 Flash-Lite | 39 |
+| Shared carts, final wording | Gemini 3.5 Flash-Lite | 40, 39 |
+| Dishes from several restaurants in one cart | Gemini 3.5 Flash-Lite | 40, 40, then 40 on the live server |
 
 Replies vary between runs, so expect 37 to 40, not always 40.
 
@@ -94,6 +97,12 @@ It failed again in 2 of 6 repeats. Genie did offer other food, so this is partly
 After I added the city menu, the score dropped to 36. Two requests failed on Genie's reply. For "something nice" it repeated a line of its own prompt, and for "make it two" it didn't ask what the user wanted. The other two were server errors, because my tests started 17 chats at the same moment and used up the database connections.
 
 With a second wording, "something nice" failed again. I compared several wordings side by side, kept the best one, and the next run passed all 40. The connection limit isn't fixed yet.
+
+### 8. Shared carts broke "something nice" again
+
+While I was adding shared carts, I reworded the prompt and Genie went back to suggesting food for "something nice". Genie now gets the instructions about usual dishes only if the user has ordered before, and the rule to ask first is clearer. After that it asked first in 24 of 24 vague requests.
+
+In the next two runs, one passed all 40 and one failed "make it two". Genie did ask what the user wanted, but as a statement without a question mark, and in Hinglish although the message was in English. I left the word check as it is.
 
 ## Bugs the evals missed
 
