@@ -60,9 +60,9 @@ An order through MCP goes like this:
 Genie is a plain Python loop in `app/services/genie.py`. It uses no agent framework. For each message:
 
 1. The page sends the text to `POST /api/chat`.
-2. Genie builds the instructions: the fixed prompt, the user's city, diet, allergies and budget, and the current cart. It gets the list of tools from the MCP server.
+2. Genie builds the instructions: the fixed prompt, the user's city, diet, allergies, budget and likes, the time in India, and the current cart. It gets the list of tools from the MCP server and adds `user_profile`, its own tool.
 3. It sends the instructions, the recent chat and the tools to Gemini, and streams the text to the page as it arrives.
-4. If Gemini asks for tools, Genie calls them on our own MCP server with the user's token, saves the results and goes back to step 3.
+4. If Gemini asks for tools, Genie calls them on our own MCP server with the user's token (`user_profile` runs inside the app), saves the results and goes back to step 3.
 5. If Gemini asks for no tools, the turn is over. After 10 rounds Genie gives up and says so.
 
 ```mermaid
@@ -82,6 +82,8 @@ flowchart LR
 
 Before `place_order` runs, code counts the user's replies since the last preview. It needs one, or two if the total is above ₹2,000 or over budget.
 
+Removing an allergy works in a similar way. The first request is refused, and Genie asks if the user is sure. It only goes through if Genie asks for the same removal again right after the user's next message.
+
 Genie ends its suggestions with dish IDs, such as `[D0012]`. The server removes them from the text and compares them with the IDs that tools returned in this chat. The page shows cards only for dishes it has seen in a tool result. If every ID in a reply is made up, Genie is told to search first and the loop runs again.
 
 ### Who decides what
@@ -92,6 +94,12 @@ Genie ends its suggestions with dish IDs, such as `[D0012]`. The server removes 
 | Which tool to call, and what to say | Gemini |
 | May this dish go in the cart? | Code |
 | May this order be placed? | Code |
+
+### Your usual and your likes
+
+When an order is placed, `dish_counts` goes up by one for each dish in it. A cancelled order takes that back. If the user asks for food without saying what kind, Genie calls `user_profile` and gets at most three usual dishes and two usual restaurants, never the counts or the order history. Dishes that are unsafe, closed or in another city are left out.
+
+Genie then suggests four dishes from a normal search and asks if the user wants one of their usual dishes again. The counts never change the search order, so new dishes keep showing up. The prompt also tells Genie to offer the usual once per chat and to pick at most two dishes for the user's likes. Code doesn't check those two.
 
 ### Chat history
 
@@ -138,6 +146,8 @@ erDiagram
     profiles }o--o{ allergens : avoids
     restaurants ||--o{ dishes : serves
     dishes }o--o{ allergens : contains
+    users ||--o{ dish_counts : "has ordered"
+    dishes ||--o{ dish_counts : "is counted in"
     users ||--o{ cart_items : has
     dishes ||--o{ cart_items : "is in"
     users ||--o{ confirmations : previews
@@ -149,6 +159,7 @@ erDiagram
 
 - Allergens are their own table, linked to profiles and dishes, so one query can leave out unsafe dishes.
 - Order items copy the dish name and price, so old orders don't change when a menu does.
+- `dish_counts` holds how many orders of a user had each dish. Restaurant counts are added up from it.
 - Confirmations store the cart, total and address that the user was shown.
 - Logged-out tokens are kept in one more table, not shown here, until they expire.
 
@@ -157,4 +168,5 @@ erDiagram
 - For outside assistants, code guarantees a preview and an accepted total. It can't prove that a person said yes.
 - If a dish isn't available, Genie may add a similar one without saying clearly that it changed.
 - If about 15 people message Genie at the same moment, the app runs out of database connections. Those chats can hang for 30 seconds, and some fail.
+- If a user removes a dish and adds it again by chat, Genie sometimes adds 2 instead of 1.
 - There are no rate limits yet.

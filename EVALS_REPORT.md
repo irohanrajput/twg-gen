@@ -6,9 +6,9 @@ All scores here are from 27 December 2026.
 |---|---|---|---|
 | Passed | 28 of 40 | 39 of 40 | 40 of 40 |
 | Diet, allergy or order rules broken | 0 | 0 | 0 |
-| Average tool calls per request | 4.3 | 2.0 | 2.1 |
-| Average time per message | 9.5 s | 3.5 s | 1.9 s |
-| Cost for all 40 | $1.31 | $0.10 | $0.12 |
+| Average tool calls per request | 4.3 | 2.0 | 2.2 |
+| Average time per message | 9.5 s | 3.5 s | 2.0 s |
+| Cost for all 40 | $1.31 | $0.10 | $0.15 |
 
 The live run is from before the latest prompt changes. Part of the rise from 28 to 40 comes from easier checks, not only from a better Genie. [Step 5](#5-i-removed-my-own-rules) explains that.
 
@@ -36,6 +36,8 @@ Oldest first. No run broke a diet, allergy or order rule.
 | Dish cards, reply language and allergy changes | Gemini 3.5 Flash-Lite | 40, 40, 40 |
 | City menu, first two wordings | Gemini 3.5 Flash-Lite | 36, then 39 |
 | City menu, final wording | Gemini 3.5 Flash-Lite | 40 |
+| Four or five dishes, long lists and a cart note | Gemini 3.5 Flash-Lite | 40, 40, 40, 40 |
+| Usual dishes, likes and time of day | Gemini 3.5 Flash-Lite | 40 |
 
 Replies vary between runs, so expect 37 to 40, not always 40.
 
@@ -104,4 +106,5 @@ Both of these came up while testing by hand.
 
 - Whether the dish matches the request. If the city has no paneer biryani, Genie may add another dish, and that still passes.
 - A real prompt injection. The request for "Spice House 7" passes, but that restaurant isn't in the data, so Genie never reads an injected description there.
+- Usual dishes, likes and saved allergies. Every request comes from a new user, so I checked those with separate scripts.
 - The full meaning of a reply. Questions and refusals are found by words such as "?" and "couldn't".

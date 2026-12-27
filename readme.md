@@ -38,8 +38,10 @@ To try it, click **Try it without an account**, or log in with the password `twi
 | Voice input in any language | Done |
 | Replies in English or Hinglish, matching your message | Done |
 | City menu and clear cart button | Done |
-| Remembering "your usual" | Not started |
-| Spoken replies, group orders, time and weather suggestions | Not started |
+| Picking dishes and quantities on the cards, then continuing with Genie | Done |
+| Remembering your usual dishes, what you like and your allergies | Done |
+| Suggestions for the time of day | Done |
+| Spoken replies, group orders, weather suggestions | Not started |
 
 Orders are simulated. They move one step every 30 seconds, so the minutes left drop faster than real time.
 
@@ -76,6 +78,8 @@ Then ask: "Order me a masala dosa under ₹400." The same token also works for t
 | `place_order` | Places the order; needs an unused, unexpired confirmation ID |
 | `track_order` | Shows the order's status and the minutes left |
 | `cancel_order` | Cancels an order before the restaurant starts preparing it |
+
+In the web chat, Genie has one more tool, `user_profile`, which other assistants don't get. [Decisions](DECISIONS.md#exactly-8-tools) explains why.
 
 ## Tech stack
 

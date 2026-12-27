@@ -14,7 +14,7 @@ The REST API, the MCP server and Genie are one FastAPI app. They all call the sa
 
 ## Genie uses our own MCP server
 
-Genie could call the service functions directly. It goes through the MCP server instead, so it gets the same 8 tools and the same refusals as any outside assistant, and each chat also tests the MCP server. The call stays inside the app and doesn't use the network. It adds a little work to every tool call.
+Genie could call the service functions directly. It goes through the MCP server instead, so it gets the same 8 ordering tools and the same refusals as any outside assistant, and each chat also tests the MCP server. The call stays inside the app and doesn't use the network. It adds a little work to every tool call.
 
 ## Safety rules in code, not in the prompt
 
@@ -30,9 +30,15 @@ In one eval run Gemini tried to place an over-budget order after a single yes. T
 
 The task names 8 tools, so there are 8. When users asked for food in another city, a ninth tool to switch cities was tempting. I put a city menu on the page instead, and Genie tells people to use it.
 
+Reading and changing the profile is a separate tool, `user_profile`, that only Genie in the web chat has. The MCP server still has exactly 8. The cost is that other assistants can't save an allergy or see your usual dishes.
+
 ## Search returns dishes, not only restaurants
 
 At first, search said how many dishes matched but not which ones. Genie had to open a menu to find out, and often it didn't bother. Now each restaurant comes with its three best-rated matching dishes. This was the biggest real improvement in the [evals](EVALS_REPORT.md).
+
+## Counting dishes instead of sending old orders
+
+Genie needs to know what a user usually orders. Sending every old order to the model would cost more with each order. A small table counts dishes instead, and Genie gets only the top three. The counts don't affect search results, because then people would keep seeing the same food.
 
 ## The cart quantity is a total
 
@@ -62,13 +68,17 @@ There is no Redis and no queue. Carts, chats, confirmations and orders are all i
 
 While an order is active, the page asks for it every 3 seconds. A push connection would be faster, but 3 seconds is enough for a delivery time in minutes, and it needed no new code on the server.
 
+## Add changes the cart, Continue calls Genie
+
+Tapping Add used to send a chat message, so each dish started a new reply. Now the cards change the cart directly, and Genie takes over when the user presses Continue. An order can only come from one restaurant, so adding a dish from another one asks before it replaces the cart.
+
 ## Voice goes into the message box, not to Genie
 
 After you speak, the text appears in the message box and you press send yourself. A misheard allergy, or a misheard "yes", could cause a wrong order. Gemini writes down the speech because the speech recognition built into browsers makes you pick one language first. The cost is a wait of a second or two.
 
 ## One line decides the reply language
 
-I tried longer rules for Hinglish and they made things worse; one English message got a reply in Tamil. What works best is a short note attached to each message. It gets 31 of 32 test messages right.
+I tried longer rules for Hinglish and they made things worse; one English message got a reply in Tamil. What works best is a short note attached to each message. It gets 30 to 32 of 32 test messages right.
 
 ## Evals are scored by plain code
 
