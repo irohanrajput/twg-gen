@@ -16,6 +16,7 @@ const TOOL_LABELS = {
   place_order: "Placing your order",
   track_order: "Checking your order",
   cancel_order: "Cancelling your order",
+  user_profile: "Checking your profile",
 };
 
 const ORDER_TOOLS = ["place_order", "cancel_order"];
@@ -28,6 +29,9 @@ function findDishes({ name, result }) {
   }
   if (name === "get_menu") {
     return result.items.map((dish) => ({ ...dish, restaurant: result.restaurant.name }));
+  }
+  if (name === "user_profile") {
+    return result.usual_dishes;
   }
   return [];
 }

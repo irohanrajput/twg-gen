@@ -106,6 +106,7 @@ class ToolName(StrEnum):
     VIEW_CART = "view_cart"
     PREVIEW_ORDER = "preview_order"
     PLACE_ORDER = "place_order"
+    USER_PROFILE = "user_profile"
 
 
 class AudioType(StrEnum):

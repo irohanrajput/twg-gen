@@ -26,6 +26,7 @@ from app.core.prompts import (
     CART_NOTE,
     CITY_RULES,
     LANGUAGE_NOTE,
+    NEEDS_REMOVAL_YES,
     NEEDS_YES,
     PROMPT,
     SEARCH_FIRST,
@@ -35,7 +36,9 @@ from app.models.users import Profile, User
 from app.services.catalogue import list_cities
 from app.services.chats import load_messages, save_messages, trim_history
 from app.services.citations import find_ids, find_unknown_ids, hide_citations
+from app.services.favourites import has_ordered
 from app.services.model import ModelReply, ask_model
+from app.services.preferences import USER_PROFILE_TOOL, use_user_profile
 
 
 @asynccontextmanager
@@ -99,13 +102,36 @@ def needs_another_yes(messages: list[dict], call: dict) -> bool:
     return replies < replies_needed
 
 
-def make_instructions(profile: Profile, cities: list[str], cart: dict) -> str:
+def needs_removal_yes(messages: list[dict], call: dict) -> bool:
+    if call["name"] != ToolName.USER_PROFILE or not call["arguments"].get("remove_allergens"):
+        return False
+
+    replies = 0
+    for message in reversed(messages):
+        if message["type"] == MessageType.USER_INPUT:
+            replies += 1
+        elif (
+            replies == 1
+            and message["type"] == MessageType.FUNCTION_CALL
+            and message["name"] == ToolName.USER_PROFILE
+            and message["arguments"].get("remove_allergens")
+            == call["arguments"]["remove_allergens"]
+        ):
+            return False
+    return True
+
+
+def make_instructions(
+    profile: Profile, cities: list[str], cart: dict, has_ordered_before: bool
+) -> str:
     allergens = ", ".join(allergen.code for allergen in profile.allergens) or "none"
     return (
         f"{PROMPT}\n\n"
         f"{CITY_RULES.format(cities=', '.join(cities), city=profile.city)}\n\n"
         f"Diet: {profile.diet}. Allergies: {allergens}. "
-        f"Budget: {profile.default_budget or 'not set'}.\n"
+        f"Budget: {profile.default_budget or 'not set'}. "
+        f"Likes: {json.dumps(profile.likes)}. "
+        f"Has ordered before: {'yes' if has_ordered_before else 'no'}.\n"
         f"Current cart: {json.dumps(cart)}"
     )
 
@@ -126,9 +152,11 @@ def format_event(name: str, data: dict) -> str:
 async def run_loop(
     session: Session, user: User, token: str, conversation_id: UUID, text: str, stats: dict
 ) -> AsyncIterator[str]:
-    tools = await list_tools(token)
+    tools = [*await list_tools(token), USER_PROFILE_TOOL]
     cart, _ = await use_tool(token, ToolName.VIEW_CART, {})
-    instructions = make_instructions(user.profile, list_cities(session), cart)
+    instructions = make_instructions(
+        user.profile, list_cities(session), cart, has_ordered(session, user.id)
+    )
 
     messages = load_messages(session, conversation_id)
     notes = f"{make_cart_note(cart)}\n{LANGUAGE_NOTE}"
@@ -185,6 +213,10 @@ async def run_loop(
 
             if needs_another_yes(messages, call):
                 result, is_error = NEEDS_YES, True
+            elif needs_removal_yes(messages, call):
+                result, is_error = NEEDS_REMOVAL_YES, True
+            elif name == ToolName.USER_PROFILE:
+                result, is_error = use_user_profile(session, user.profile, arguments)
             else:
                 result, is_error = await use_tool(token, name, arguments)
             stats["tool_calls"] += 1
