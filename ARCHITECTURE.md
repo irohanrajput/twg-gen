@@ -84,6 +84,18 @@ The user's row is locked while ordering, and the database allows only one order 
 
 The model handles language, and code handles anything that could cost money or harm someone.
 
+## Minutes left on an order
+
+- When the order is placed, we save the ETA and the travel time: the distance to the user at 20 km/h.
+- Before pickup, the minutes left are the preparation time that remains plus the travel time.
+- On the way, they are the travel time times the share of the trip that remains.
+
+The page asks for the orders every 3 seconds while one is active. `track_order` returns the same number.
+
+## Voice
+
+The page records up to 30 seconds and sends it to `POST /api/speech`. Gemini writes it down and the page puts the text in the message box. While the user speaks, the page sends the recording so far every 2 seconds to show live text. The full recording is written down once more at the end, and that text replaces the live one. We never send it automatically, because a misheard allergy or "yes" could cause a wrong order. Recordings are not saved.
+
 ## Trade-offs
 
 - **Genie uses our own MCP server** instead of calling the services directly. It adds a little work per call, but Genie and outside assistants get the same tools and rules.
@@ -91,7 +103,7 @@ The model handles language, and code handles anything that could cost money or h
 - **Gemini 3.5 Flash-Lite** instead of a larger model. In our evals it was over 3 times faster and about 10 times cheaper, with similar results.
 - **Only Postgres.** There is no cache or queue. A loop in the app checks once a second for orders that should move on, and row locks keep that safe if several copies run.
 - **Long chats are trimmed.** Gemini gets the last 3 turns in full, the last 10 as text, and the user's own words from the last 100. It can forget older details.
-- **Dish IDs are checked but not blocked.** Genie must cite the ID of what it suggests. We hide the IDs from the user and log any that no tool returned, but the text has already been streamed by then.
+- **Dish IDs are checked but not blocked.** Genie must cite the ID of what it suggests. The page shows a card only for dishes that a tool returned. If every ID in a reply is made up, Genie drops the reply and searches, but its text has already been streamed by then.
 
 ## Known limits
 
