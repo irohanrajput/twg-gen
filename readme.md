@@ -2,6 +2,24 @@
 
 Order food from any AI assistant over MCP. See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and why.
 
+## Live
+
+| What | Link |
+|---|---|
+| Web page | https://twiggy-genie21.vercel.app |
+| MCP server | https://twiggy-genie21.vercel.app/mcp |
+| API docs | https://twiggy-genie21.vercel.app/docs |
+| Same app without Vercel | https://54-252-102-30.sslip.io |
+
+Test logins, both with the password `twiggy-demo-2026`:
+
+| Email | Profile |
+|---|---|
+| `veg@example.com` | Bengaluru, veg, peanut allergy, ₹500 budget |
+| `nonveg@example.com` | Mumbai, non-veg, shellfish allergy, ₹1000 budget |
+
+The commands below use `http://localhost:8100`. Replace it with `https://twiggy-genie21.vercel.app` to use the live app.
+
 ## Status
 
 | Feature | Status |
@@ -57,6 +75,22 @@ uv run pytest
 ```
 
 The tests create their own `twiggy_test` database and never touch your data.
+
+## Deployment
+
+The API, the MCP server and Postgres run with Docker Compose on one EC2 server. Caddy gets the HTTPS certificate. Vercel serves the web page and forwards `/api`, `/mcp` and `/docs` to the server.
+
+On the server, set `SITE_HOST` to its hostname, `PUBLIC_URL` to `https://` plus that hostname, and use a new `POSTGRES_PASSWORD` and `JWT_SECRET`. Then:
+
+```bash
+export COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+docker compose up -d --build --wait postgres
+docker compose run --rm --build app alembic upgrade head
+docker compose run --rm app python -m scripts.seed
+docker compose up -d
+```
+
+For the web page, set the server's hostname in `web/vercel.json` and run `vercel deploy --prod` in `web/`.
 
 ## Get a test token
 

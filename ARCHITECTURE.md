@@ -1,6 +1,6 @@
 # Architecture
 
-Twiggy Genie is one FastAPI app and one Postgres database. The app serves the web page, the REST API, the MCP server and Genie, the chat agent.
+Twiggy Genie is one FastAPI app and one Postgres database. The app serves the web page, the REST API, the MCP server and Genie, the chat agent. In production it runs on one EC2 server behind Caddy, and Vercel serves the web page and forwards `/api`, `/mcp` and `/docs` to it.
 
 ```mermaid
 flowchart LR
