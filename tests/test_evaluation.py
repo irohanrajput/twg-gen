@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from app.models.customers import Profile, User
+from app.models.users import Profile, User
 from tests.helpers import eval_token, get_me
 
 

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.dependencies import SessionDep, TokenDep, get_current_user
-from app.schemas import LoginIn, SignupIn, TokenOut
+from app.schemas.auth import LoginIn, SignupIn, TokenOut
 from app.services import auth
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])

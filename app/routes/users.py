@@ -1,8 +1,8 @@
 from fastapi import APIRouter
 
 from app.dependencies import CurrentUser, SessionDep
-from app.schemas import ProfilePatch, UserOut
-from app.services.profiles import update_profile
+from app.schemas.users import ProfilePatch, UserOut
+from app.services.users import update_profile
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 

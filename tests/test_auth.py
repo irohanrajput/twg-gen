@@ -8,7 +8,7 @@ from sqlalchemy import delete, func, select
 
 from app.core.config import settings
 from app.core.constants import JWT_ALGORITHM
-from app.models.customers import Profile, RevokedToken, User
+from app.models.users import Profile, RevokedToken, User
 from tests.helpers import (
     PASSWORD,
     client,

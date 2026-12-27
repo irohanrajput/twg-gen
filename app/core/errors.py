@@ -1,4 +1,4 @@
-class InvalidProfile(Exception):
+class InvalidInput(Exception):
     pass
 
 

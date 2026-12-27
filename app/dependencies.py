@@ -5,7 +5,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.db import get_session
-from app.models.customers import User
+from app.models.users import User
 from app.services import auth
 
 SessionDep = Annotated[Session, Depends(get_session)]
