@@ -22,9 +22,10 @@ from app.core.constants import (
     ToolName,
 )
 from app.core.logs import log_error, log_event, log_warning
-from app.core.prompts import LANGUAGE_NOTE, NEEDS_YES, PROMPT, SEARCH_FIRST
+from app.core.prompts import CITY_RULES, LANGUAGE_NOTE, NEEDS_YES, PROMPT, SEARCH_FIRST
 from app.mcp.server import mcp_app
 from app.models.users import Profile, User
+from app.services.catalogue import list_cities
 from app.services.chats import load_messages, save_messages, trim_history
 from app.services.citations import find_ids, find_unknown_ids, hide_citations
 from app.services.model import ModelReply, ask_model
@@ -91,11 +92,12 @@ def needs_another_yes(messages: list[dict], call: dict) -> bool:
     return replies < replies_needed
 
 
-def make_instructions(profile: Profile, cart: dict) -> str:
+def make_instructions(profile: Profile, cities: list[str], cart: dict) -> str:
     allergens = ", ".join(allergen.code for allergen in profile.allergens) or "none"
     return (
         f"{PROMPT}\n\n"
-        f"City: {profile.city}. Diet: {profile.diet}. Allergies: {allergens}. "
+        f"{CITY_RULES.format(cities=', '.join(cities), city=profile.city)}\n\n"
+        f"Diet: {profile.diet}. Allergies: {allergens}. "
         f"Budget: {profile.default_budget or 'not set'}.\n"
         f"Current cart: {json.dumps(cart)}"
     )
@@ -114,7 +116,7 @@ async def run_loop(
 ) -> AsyncIterator[str]:
     tools = await list_tools(token)
     cart, _ = await use_tool(token, ToolName.VIEW_CART, {})
-    instructions = make_instructions(user.profile, cart)
+    instructions = make_instructions(user.profile, list_cities(session), cart)
 
     messages = load_messages(session, conversation_id)
     content = [{"type": "text", "text": text}, {"type": "text", "text": LANGUAGE_NOTE}]
