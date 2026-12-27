@@ -35,7 +35,7 @@ CHAT_MAX_LENGTH = 1000
 MAX_BUDGET = 100_000
 
 COORDINATE_DECIMALS = 5
-EVAL_ADDRESS = "City centre"
+DEFAULT_ADDRESS = "City centre"
 
 
 class SortBy(StrEnum):

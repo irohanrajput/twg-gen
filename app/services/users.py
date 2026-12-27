@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from app.core.constants import DEFAULT_ADDRESS
 from app.core.logs import log_event
 from app.models.users import Profile, User
 from app.schemas.users import ProfileIn, ProfilePatch
@@ -39,6 +40,7 @@ def update_profile(session: Session, profile: Profile, data: ProfilePatch) -> No
         city, lat, lng = find_city(session, data.city)
         if city != profile.city:
             profile.city = city
+            profile.address = DEFAULT_ADDRESS
             profile.lat = lat
             profile.lng = lng
 
