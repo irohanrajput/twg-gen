@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     token_lifetime_days: int = Field(default=30, gt=0)
     order_step_seconds: int = Field(default=30, gt=0)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    public_url: str = "http://localhost:8200"
 
 
 settings = Settings()
