@@ -76,7 +76,7 @@ def search_conditions(
 
 
 def log_search(event: str, filters: SearchFilters, total: int, hidden_dishes: int) -> None:
-    filters_used = sorted(filters.model_fields_set)
+    filters_used = sorted(filters.model_dump(exclude_defaults=True))
     log_event(event, filters=filters_used, total=total, hidden_dishes=hidden_dishes)
 
 

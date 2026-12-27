@@ -3,14 +3,24 @@ from uuid import UUID
 
 from mcp.server import MCPServer
 from mcp.server.auth.settings import AuthSettings
-from pydantic import Field
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import Field, ValidationError
 
 from app.core.config import settings
-from app.core.constants import MAX_CART_QUANTITY
+from app.core.constants import DEFAULT_PAGE_SIZE, MAX_CART_QUANTITY, Diet, SortBy
 from app.mcp.auth import UserTokenVerifier, user_session
 from app.schemas.cart import CartOut
-from app.schemas.catalogue import MenuOut, RestaurantPage, SearchFilters
-from app.schemas.common import Text
+from app.schemas.catalogue import (
+    EtaLimit,
+    MenuOut,
+    Offset,
+    PageSize,
+    Rating,
+    RestaurantPage,
+    SearchFilters,
+    Spice,
+)
+from app.schemas.common import Budget, Text
 from app.schemas.orders import OrderOut, PreviewOut
 from app.services import cart, orders, restaurants, search
 
@@ -23,10 +33,45 @@ mcp = MCPServer(
 
 
 @mcp.tool()
-def search_restaurants(filters: SearchFilters) -> RestaurantPage:
+def search_restaurants(
+    query: Text | None = None,
+    restaurant_name: Text | None = None,
+    cuisine: Text | None = None,
+    diet: Diet | None = None,
+    exclude_allergens: list[Text] | None = None,
+    max_price: Budget | None = None,
+    min_rating: Rating | None = None,
+    min_spice: Spice | None = None,
+    max_spice: Spice | None = None,
+    max_eta_minutes: EtaLimit | None = None,
+    include_closed: bool = False,
+    sort: SortBy = SortBy.RATING,
+    limit: PageSize = DEFAULT_PAGE_SIZE,
+    offset: Offset = 0,
+) -> RestaurantPage:
     """Find restaurants in the user's city that serve matching dishes.
     `query` matches dish names. Send only the filters the user asked for.
     Dishes that break the user's diet or allergies are already left out."""
+    try:
+        filters = SearchFilters(
+            query=query,
+            restaurant_name=restaurant_name,
+            cuisine=cuisine,
+            diet=diet,
+            exclude_allergens=exclude_allergens or [],
+            max_price=max_price,
+            min_rating=min_rating,
+            min_spice=min_spice,
+            max_spice=max_spice,
+            max_eta_minutes=max_eta_minutes,
+            include_closed=include_closed,
+            sort=sort,
+            limit=limit,
+            offset=offset,
+        )
+    except ValidationError as error:
+        raise ToolError(str(error)) from error
+
     with user_session() as (session, user):
         return search.search_restaurants(session, user.profile, filters)
 

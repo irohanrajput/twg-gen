@@ -7,9 +7,9 @@ from fastapi.responses import JSONResponse
 from app.core.errors import EmailTaken, InvalidInput, NotAllowed, NotFound
 from app.core.logs import configure_logging
 from app.core.middleware import log_requests
+from app.mcp.server import mcp, mcp_app
 from app.routes import auth, cart, catalogue, evaluation, orders, restaurants, users
 from app.services.simulator import run_simulator
-from app.mcp.server import mcp, mcp_app
 
 configure_logging()
 
@@ -56,5 +56,6 @@ def not_found(request, error):
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
+
 
 app.mount("/", mcp_app)

@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.core.constants import (
@@ -13,6 +15,12 @@ from app.core.constants import (
 )
 from app.schemas.common import Budget, Text
 
+Rating = Annotated[float, Field(ge=0, le=MAX_RATING)]
+Spice = Annotated[int, Field(ge=0, le=MAX_SPICE)]
+EtaLimit = Annotated[int, Field(gt=0, le=MAX_ETA_MINUTES)]
+PageSize = Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)]
+Offset = Annotated[int, Field(ge=0, le=MAX_OFFSET)]
+
 
 class SearchFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -26,20 +34,20 @@ class SearchFilters(BaseModel):
 
     max_price: Budget | None = None
 
-    min_rating: float | None = Field(default=None, ge=0, le=MAX_RATING)
+    min_rating: Rating | None = None
 
-    min_spice: int | None = Field(default=None, ge=0, le=MAX_SPICE)
+    min_spice: Spice | None = None
 
-    max_spice: int | None = Field(default=None, ge=0, le=MAX_SPICE)
+    max_spice: Spice | None = None
 
-    max_eta_minutes: int | None = Field(default=None, gt=0, le=MAX_ETA_MINUTES)
+    max_eta_minutes: EtaLimit | None = None
 
     include_closed: bool = False
     sort: SortBy = SortBy.RATING
 
-    limit: int = Field(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
+    limit: PageSize = DEFAULT_PAGE_SIZE
 
-    offset: int = Field(default=0, ge=0, le=MAX_OFFSET)
+    offset: Offset = 0
 
     @model_validator(mode="after")
     def validate_spice_range(self):
