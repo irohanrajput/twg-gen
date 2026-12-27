@@ -34,7 +34,7 @@ def advance_orders() -> None:
 async def run_simulator() -> None:
     while True:
         try:
-            await asyncio.to_thread(advance_orders)
+            advance_orders()
         except Exception:
             log_error("simulator_failed")
         await asyncio.sleep(SIMULATOR_CHECK_SECONDS)
