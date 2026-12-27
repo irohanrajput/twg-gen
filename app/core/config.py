@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     database_url: str
     jwt_secret: str = Field(min_length=JWT_SECRET_MIN_LENGTH)
     token_lifetime_days: int = Field(default=30, gt=0)
+    order_step_seconds: int = Field(default=30, gt=0)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
 

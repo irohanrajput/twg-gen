@@ -93,3 +93,26 @@ Passwords, tokens, emails, addresses, allergens and search text
 are never logged. Searches log only the names of the filters used.
 
 Set the level with `LOG_LEVEL` (`DEBUG`, `INFO`, `WARNING` or `ERROR`).
+
+## Cart and orders
+
+- GET /api/cart
+- POST /api/cart/items
+- PATCH /api/cart/items/{dish_id} (quantity 0 removes the dish)
+- DELETE /api/cart
+- POST /api/orders/preview
+- POST /api/orders
+- GET /api/orders
+- GET /api/orders/{order_id}
+- POST /api/orders/{order_id}/cancel
+
+A cart holds up to 20 items from one open restaurant in the user's city.
+Dishes that break the user's diet or allergies are refused.
+
+An order needs the confirmation ID from a preview. It expires after
+10 minutes, works once, and is refused if the cart, prices or address
+have changed. Totals above ₹2,000 or the user's budget also need
+`accept_total: true`.
+
+Orders can be cancelled while PLACED or ACCEPTED. The simulator moves
+them one step every `ORDER_STEP_SECONDS`.
