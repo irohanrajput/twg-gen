@@ -1,17 +1,24 @@
 import { ItemList } from "./Cards.jsx";
+import { OrderStatus } from "./constants.js";
 
-const STEPS = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+const STEPS = [
+  OrderStatus.PLACED,
+  OrderStatus.ACCEPTED,
+  OrderStatus.PREPARING,
+  OrderStatus.OUT_FOR_DELIVERY,
+  OrderStatus.DELIVERED,
+];
 const LABELS = {
-  PLACED: "Placed",
-  ACCEPTED: "Accepted",
-  PREPARING: "Preparing",
-  OUT_FOR_DELIVERY: "On the way",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
+  [OrderStatus.PLACED]: "Placed",
+  [OrderStatus.ACCEPTED]: "Accepted",
+  [OrderStatus.PREPARING]: "Preparing",
+  [OrderStatus.OUT_FOR_DELIVERY]: "On the way",
+  [OrderStatus.DELIVERED]: "Delivered",
+  [OrderStatus.CANCELLED]: "Cancelled",
 };
 
 export function isActive(order) {
-  return order.status !== "DELIVERED" && order.status !== "CANCELLED";
+  return order.status !== OrderStatus.DELIVERED && order.status !== OrderStatus.CANCELLED;
 }
 
 function Scooter() {
@@ -59,8 +66,8 @@ export function OrderCard({ order }) {
         </span>
         {isActive(order) && <strong className="eta">{order.minutes_left} min</strong>}
       </div>
-      {order.status !== "CANCELLED" && <Progress status={order.status} />}
-      {order.status === "OUT_FOR_DELIVERY" && <Trip order={order} />}
+      {order.status !== OrderStatus.CANCELLED && <Progress status={order.status} />}
+      {order.status === OrderStatus.OUT_FOR_DELIVERY && <Trip order={order} />}
       <details>
         <summary>Order details</summary>
         <ItemList items={order.items} />

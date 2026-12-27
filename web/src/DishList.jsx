@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { DishCard } from "./Cards.jsx";
 
-export default function DishList({ dishes, cart, disabled, onSend, cartActions }) {
+export default function DishList({ dishes, cart, disabled, isGuest, onContinue, cartActions }) {
   const [isSaving, setIsSaving] = useState(false);
-  const [otherDish, setOtherDish] = useState(null);
   const [error, setError] = useState("");
 
   const items = cart?.items ?? [];
@@ -12,18 +11,8 @@ export default function DishList({ dishes, cart, disabled, onSend, cartActions }
 
   async function save(action) {
     setIsSaving(true);
-    setOtherDish(null);
     setError(await action());
     setIsSaving(false);
-  }
-
-  function add(dish) {
-    if (items.length > 0 && cart.restaurant_name !== dish.restaurant) {
-      setError("");
-      setOtherDish(dish);
-    } else {
-      save(() => cartActions.add(dish.id));
-    }
   }
 
   return (
@@ -34,26 +23,14 @@ export default function DishList({ dishes, cart, disabled, onSend, cartActions }
           dish={dish}
           quantity={items.find((item) => item.dish_id === dish.id)?.quantity ?? 0}
           disabled={isDisabled}
-          onAdd={() => add(dish)}
+          onAdd={() => save(() => cartActions.add(dish.id))}
           onQuantity={(quantity) => save(() => cartActions.changeQuantity(dish.id, quantity))}
         />
       ))}
-      {otherDish && items.length > 0 && (
-        <section className="card" role="alert">
-          <p>
-            Your cart has dishes from {cart.restaurant_name}. An order can only come from one
-            restaurant.
-          </p>
-          <button disabled={isDisabled} onClick={() => save(() => cartActions.replace(otherDish.id))}>
-            Start a new cart with {otherDish.name}
-          </button>
-        </section>
-      )}
       {error && <p className="error" role="alert">{error}</p>}
-      {hasSelection && (
-        <button disabled={isDisabled} onClick={() => onSend("Preview my order")}>
-          Continue, ₹{cart.total}
-        </button>
+      {hasSelection && isGuest && <p>Your friend sees the cart live and places the order.</p>}
+      {hasSelection && !isGuest && (
+        <button disabled={isDisabled} onClick={onContinue}>Continue, ₹{cart.total}</button>
       )}
     </>
   );

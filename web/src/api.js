@@ -1,3 +1,5 @@
+import { ChatEvent } from "./constants.js";
+
 export const UNAUTHORIZED = 401;
 const CONNECTION_ERROR = "The connection was lost. Please try again.";
 const UNKNOWN_ERROR = "Something went wrong. Please try again.";
@@ -75,7 +77,7 @@ export async function* streamChat(options) {
     buffer = blocks.pop();
     for (const block of blocks) {
       const event = parseEvent(block);
-      isDone = event.name === "done";
+      isDone = event.name === ChatEvent.DONE;
       yield event;
     }
   }

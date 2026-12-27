@@ -69,6 +69,10 @@ aside {
 aside ul, .card ul { margin: 0; padding: 0; list-style: none; }
 aside ul li, .card ul li { display: flex; justify-content: space-between; gap: 1rem; }
 aside ul li span:first-child { flex: 1; }
+aside ul li { margin-bottom: 0.5rem; }
+aside ul small { display: block; color: var(--muted); font-size: 0.85rem; }
+.share { margin: 0.75rem 0; }
+.share input { width: 100%; }
 aside h2 { margin: 1rem 0 0.5rem; }
 aside p { margin: 0.5rem 0; }
 

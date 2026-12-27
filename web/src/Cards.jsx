@@ -40,7 +40,7 @@ export function PreviewCard({ preview, currentCart, disabled, onSend }) {
   const hasChanged = JSON.stringify(cart.items) !== JSON.stringify(currentCart?.items);
   return (
     <section className="card">
-      <strong>{cart.restaurant_name}</strong>
+      <strong>Your order</strong>
       <ItemList items={cart.items} />
       <p>Total <strong>₹{cart.total}</strong>, about {cart.eta_minutes} min</p>
       <p className="muted">Deliver to {address}</p>
@@ -59,7 +59,10 @@ export function ItemList({ items, onQuantity }) {
     <ul>
       {items.map((item) => (
         <li key={item.dish_id}>
-          <span>{onQuantity ? item.name : `${item.quantity} × ${item.name}`}</span>
+          <span>
+            {onQuantity ? item.name : `${item.quantity} × ${item.name}`}
+            <small>{item.restaurant_name}</small>
+          </span>
           {onQuantity && (
             <Quantity
               name={item.name}

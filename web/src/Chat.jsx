@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import { streamChat, UNAUTHORIZED } from "./api.js";
 import { PreviewCard } from "./Cards.jsx";
+import { ChatEvent, EntryType, Tool } from "./constants.js";
 import DishList from "./DishList.jsx";
 import Mic from "./Mic.jsx";
 import { OrderCard } from "./Orders.jsx";
 import Reply from "./Reply.jsx";
 
 const MAX_MESSAGE_LENGTH = 1000;
+const CONTINUE_MESSAGE = "Preview my order";
 const MEALS = [
   { firstHour: 19, examples: ["Something good for dinner", "Something spicy under ₹300", "A light dinner for two"] },
   { firstHour: 16, examples: ["An evening snack", "Pani puri", "Something sweet"] },
@@ -14,18 +16,18 @@ const MEALS = [
   { firstHour: 5, examples: ["Something good for breakfast", "A masala dosa", "Something healthy"] },
 ];
 const TOOL_LABELS = {
-  search_restaurants: "Searching restaurants",
-  get_menu: "Reading the menu",
-  add_to_cart: "Updating your cart",
-  view_cart: "Checking your cart",
-  preview_order: "Preparing your order",
-  place_order: "Placing your order",
-  track_order: "Checking your order",
-  cancel_order: "Cancelling your order",
-  user_profile: "Checking your profile",
+  [Tool.SEARCH_RESTAURANTS]: "Searching restaurants",
+  [Tool.GET_MENU]: "Reading the menu",
+  [Tool.ADD_TO_CART]: "Updating your cart",
+  [Tool.VIEW_CART]: "Checking your cart",
+  [Tool.PREVIEW_ORDER]: "Preparing your order",
+  [Tool.PLACE_ORDER]: "Placing your order",
+  [Tool.TRACK_ORDER]: "Checking your order",
+  [Tool.CANCEL_ORDER]: "Cancelling your order",
+  [Tool.USER_PROFILE]: "Checking your profile",
 };
 
-const ORDER_TOOLS = ["place_order", "cancel_order"];
+const ORDER_TOOLS = [Tool.PLACE_ORDER, Tool.CANCEL_ORDER];
 
 function getExamples() {
   const hour = new Date().getHours();
@@ -34,15 +36,15 @@ function getExamples() {
 }
 
 function findDishes({ name, result }) {
-  if (name === "search_restaurants") {
+  if (name === Tool.SEARCH_RESTAURANTS) {
     return result.items.flatMap((restaurant) =>
       restaurant.top_dishes.map((dish) => ({ ...dish, restaurant: restaurant.name })),
     );
   }
-  if (name === "get_menu") {
+  if (name === Tool.GET_MENU) {
     return result.items.map((dish) => ({ ...dish, restaurant: result.restaurant.name }));
   }
-  if (name === "user_profile") {
+  if (name === Tool.USER_PROFILE) {
     return result.usual_dishes;
   }
   return [];
@@ -50,17 +52,20 @@ function findDishes({ name, result }) {
 
 function addEvent(entries, { name, data }) {
   const last = entries.at(-1);
-  if (name === "text" && last.type === "text") {
+  if (name === ChatEvent.TEXT && last.type === EntryType.TEXT) {
     return [...entries.slice(0, -1), { ...last, text: last.text + data.text }];
   }
-  if (name === "tool_result") {
+  if (name === ChatEvent.TOOL_RESULT) {
     return [...entries.slice(0, -1), { ...last, ...data }];
   }
-  if (name === "text" || name === "tool_call" || name === "dishes") {
-    return [...entries, { type: name, ...data }];
+  if (name === ChatEvent.TEXT) {
+    return [...entries, { type: EntryType.TEXT, ...data }];
   }
-  if (name === "error") {
-    return [...entries, { type: name, text: data.message }];
+  if (name === ChatEvent.TOOL_CALL) {
+    return [...entries, { type: EntryType.TOOL_CALL, ...data }];
+  }
+  if (name === ChatEvent.ERROR) {
+    return [...entries, { type: EntryType.ERROR, text: data.message }];
   }
   return entries;
 }
@@ -69,7 +74,7 @@ function ToolCard({ entry, cart, orders, disabled, onSend }) {
   if (entry.is_error || !entry.result) {
     return null;
   }
-  if (entry.name === "preview_order") {
+  if (entry.name === Tool.PREVIEW_ORDER) {
     return (
       <PreviewCard
         preview={entry.result}
@@ -79,18 +84,18 @@ function ToolCard({ entry, cart, orders, disabled, onSend }) {
       />
     );
   }
-  if (entry.name === "place_order") {
+  if (entry.name === Tool.PLACE_ORDER) {
     const order = orders.find((current) => current.id === entry.result.id);
     return <OrderCard order={order ?? entry.result} />;
   }
   return null;
 }
 
-function Entry({ entry, cart, orders, isBusy, isAnswered, onSend, cartActions }) {
-  if (entry.type === "text") {
+function Entry({ entry, cart, orders, isBusy, isAnswered, isGuest, onSend, cartActions }) {
+  if (entry.type === EntryType.TEXT) {
     return <Reply text={entry.text} />;
   }
-  if (entry.type === "tool_call") {
+  if (entry.type === EntryType.TOOL_CALL) {
     return (
       <>
         <details className="tool">
@@ -111,13 +116,14 @@ function Entry({ entry, cart, orders, isBusy, isAnswered, onSend, cartActions })
       </>
     );
   }
-  if (entry.type === "dishes") {
+  if (entry.type === EntryType.DISHES) {
     return (
       <DishList
         dishes={entry.dishes}
         cart={cart}
         disabled={isBusy}
-        onSend={onSend}
+        isGuest={isGuest}
+        onContinue={() => onSend(CONTINUE_MESSAGE)}
         cartActions={cartActions}
       />
     );
@@ -126,9 +132,11 @@ function Entry({ entry, cart, orders, isBusy, isAnswered, onSend, cartActions })
 }
 
 export default function Chat({
+  ref,
   token,
   cart,
   orders,
+  isGuest = false,
   onCart,
   cartActions,
   onOrderChange,
@@ -158,25 +166,25 @@ export default function Chat({
     const controller = new AbortController();
     stream.current = controller;
     setIsBusy(true);
-    setEntries((current) => [...current, { type: "user", text }]);
+    setEntries((current) => [...current, { type: EntryType.USER, text }]);
     messages.current.scrollTop = 0;
     let cartItems = cart?.items ?? [];
 
     try {
       const body = { message: text, conversation_id: conversationId.current };
       for await (const event of streamChat({ token, body, signal: controller.signal })) {
-        if (event.name === "cart") {
+        if (event.name === ChatEvent.CART) {
           onCart(event.data);
           cartItems = event.data.items;
-        } else if (event.name === "tool_result" && !event.data.is_error) {
+        } else if (event.name === ChatEvent.TOOL_RESULT && !event.data.is_error) {
           findDishes(event.data).forEach((dish) => seenDishes.current.set(dish.id, dish));
           if (ORDER_TOOLS.includes(event.data.name)) {
             onOrderChange();
           }
-        } else if (event.name === "done") {
+        } else if (event.name === ChatEvent.DONE) {
           conversationId.current = event.data.conversation_id;
           const dishes = getSuggestedDishes(event.data.cited_ids, cartItems);
-          setEntries((current) => addEvent(current, { name: "dishes", data: { dishes } }));
+          setEntries((current) => [...current, { type: EntryType.DISHES, dishes }]);
         }
         setEntries((current) => addEvent(current, event));
       }
@@ -187,10 +195,18 @@ export default function Chat({
       if (error.status === UNAUTHORIZED) {
         onSessionEnd();
       }
-      setEntries((current) => [...current, { type: "error", text: error.message }]);
+      setEntries((current) => [...current, { type: EntryType.ERROR, text: error.message }]);
     }
     setIsBusy(false);
   }
+
+  useImperativeHandle(ref, () => ({
+    continueOrder() {
+      if (!isBusy) {
+        send(CONTINUE_MESSAGE);
+      }
+    },
+  }));
 
   function submit(event) {
     event.preventDefault();
@@ -221,7 +237,7 @@ export default function Chat({
     }
   }
 
-  const lastUserEntry = entries.findLastIndex((entry) => entry.type === "user");
+  const lastUserEntry = entries.findLastIndex((entry) => entry.type === EntryType.USER);
 
   return (
     <main className="chat">
@@ -245,6 +261,7 @@ export default function Chat({
               orders={orders}
               isBusy={isBusy}
               isAnswered={index < lastUserEntry}
+              isGuest={isGuest}
               onSend={send}
               cartActions={cartActions}
             />
