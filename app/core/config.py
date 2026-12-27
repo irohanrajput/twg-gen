@@ -7,7 +7,7 @@ from app.core.constants import JWT_SECRET_MIN_LENGTH
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env")
+    model_config = SettingsConfigDict(env_file=".env", hide_input_in_errors=True)
 
     database_url: str
     jwt_secret: str = Field(min_length=JWT_SECRET_MIN_LENGTH)
