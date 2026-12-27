@@ -14,6 +14,16 @@ def list_allergens(session: Session) -> list[str]:
     return session.scalars(select(Allergen.code).order_by(Allergen.code)).all()
 
 
+def find_cuisine(session: Session, name: str) -> str:
+    cuisines = session.scalars(
+        select(Restaurant.cuisine).distinct().order_by(Restaurant.cuisine)
+    ).all()
+    for cuisine in cuisines:
+        if cuisine.lower() == name.lower():
+            return cuisine
+    raise InvalidInput(f"We don't have {name}. Choose from: {', '.join(cuisines)}")
+
+
 def find_city(session: Session, name: str) -> tuple[str, float, float]:
     query = (
         select(Restaurant.city, func.avg(Restaurant.lat), func.avg(Restaurant.lng))

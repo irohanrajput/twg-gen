@@ -13,7 +13,7 @@ from app.schemas.catalogue import (
     RestaurantPage,
     SearchFilters,
 )
-from app.services.catalogue import find_allergens
+from app.services.catalogue import find_allergens, find_cuisine
 from app.services.delivery import eta_minutes
 from app.services.food_safety import (
     diet_condition,
@@ -48,7 +48,7 @@ def search_conditions(
         conditions.append(Restaurant.name.icontains(filters.restaurant_name, autoescape=True))
 
     if filters.cuisine:
-        conditions.append(func.lower(Restaurant.cuisine) == filters.cuisine.lower())
+        conditions.append(Restaurant.cuisine == find_cuisine(session, filters.cuisine))
 
     if filters.diet:
         conditions.append(diet_condition(filters.diet))
