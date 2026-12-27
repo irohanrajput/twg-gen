@@ -117,10 +117,10 @@ def find_top_dishes(
     in_these_restaurants = conditions + [Dish.restaurant_id.in_(restaurant_ids)]
     top_dishes = {restaurant_id: [] for restaurant_id in restaurant_ids}
 
-    for dish, _ in select_dishes(session, profile, in_these_restaurants, Dish.rating.desc()):
+    for dish, eta in select_dishes(session, profile, in_these_restaurants, Dish.rating.desc()):
         dishes = top_dishes[dish.restaurant_id]
         if len(dishes) < TOP_DISHES:
-            dishes.append(TopDish(id=dish.id, name=dish.name, price=dish.price))
+            dishes.append(TopDish(id=dish.id, name=dish.name, price=dish.price, eta_minutes=eta))
     return top_dishes
 
 

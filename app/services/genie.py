@@ -134,7 +134,7 @@ async def run_loop(
                 shown_text = visible_text
 
         cited_ids = find_ids(full_text)
-        stats["cited_ids"].extend(sorted(cited_ids))
+        stats["cited_ids"].extend(cited_ids)
         unknown_ids = find_unknown_ids(cited_ids, messages)
         if unknown_ids:
             log_warning(
