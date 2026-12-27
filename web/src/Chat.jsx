@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { streamChat, UNAUTHORIZED } from "./api.js";
-import { DishCard, PreviewCard } from "./Cards.jsx";
+import { PreviewCard } from "./Cards.jsx";
+import DishList from "./DishList.jsx";
 import Mic from "./Mic.jsx";
 import { OrderCard } from "./Orders.jsx";
 import Reply from "./Reply.jsx";
@@ -64,12 +65,19 @@ function addEvent(entries, { name, data }) {
   return entries;
 }
 
-function ToolCard({ entry, orders, disabled, onSend }) {
+function ToolCard({ entry, cart, orders, disabled, onSend }) {
   if (entry.is_error || !entry.result) {
     return null;
   }
   if (entry.name === "preview_order") {
-    return <PreviewCard preview={entry.result} disabled={disabled} onSend={onSend} />;
+    return (
+      <PreviewCard
+        preview={entry.result}
+        currentCart={cart}
+        disabled={disabled}
+        onSend={onSend}
+      />
+    );
   }
   if (entry.name === "place_order") {
     const order = orders.find((current) => current.id === entry.result.id);
@@ -78,7 +86,7 @@ function ToolCard({ entry, orders, disabled, onSend }) {
   return null;
 }
 
-function Entry({ entry, orders, isBusy, isAnswered, onSend }) {
+function Entry({ entry, cart, orders, isBusy, isAnswered, onSend, cartActions }) {
   if (entry.type === "text") {
     return <Reply text={entry.text} />;
   }
@@ -93,19 +101,39 @@ function Entry({ entry, orders, isBusy, isAnswered, onSend }) {
           <pre>{JSON.stringify(entry.arguments, null, 2)}</pre>
           <pre>{JSON.stringify(entry.result, null, 2)}</pre>
         </details>
-        <ToolCard entry={entry} orders={orders} disabled={isBusy || isAnswered} onSend={onSend} />
+        <ToolCard
+          entry={entry}
+          cart={cart}
+          orders={orders}
+          disabled={isBusy || isAnswered}
+          onSend={onSend}
+        />
       </>
     );
   }
   if (entry.type === "dishes") {
-    return entry.dishes.map((dish) => (
-      <DishCard key={dish.id} dish={dish} disabled={isBusy} onSend={onSend} />
-    ));
+    return (
+      <DishList
+        dishes={entry.dishes}
+        cart={cart}
+        disabled={isBusy}
+        onSend={onSend}
+        cartActions={cartActions}
+      />
+    );
   }
   return <p className={entry.type}>{entry.text}</p>;
 }
 
-export default function Chat({ token, cart, orders, onCart, onOrderChange, onSessionEnd }) {
+export default function Chat({
+  token,
+  cart,
+  orders,
+  onCart,
+  cartActions,
+  onOrderChange,
+  onSessionEnd,
+}) {
   const [entries, setEntries] = useState([]);
   const [draft, setDraft] = useState("");
   const [isBusy, setIsBusy] = useState(false);
@@ -213,10 +241,12 @@ export default function Chat({ token, cart, orders, onCart, onOrderChange, onSes
             <Entry
               key={index}
               entry={entry}
+              cart={cart}
               orders={orders}
               isBusy={isBusy}
               isAnswered={index < lastUserEntry}
               onSend={send}
+              cartActions={cartActions}
             />
           ))}
         </div>

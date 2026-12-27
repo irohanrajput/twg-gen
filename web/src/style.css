@@ -68,6 +68,7 @@ aside {
 }
 aside ul, .card ul { margin: 0; padding: 0; list-style: none; }
 aside ul li, .card ul li { display: flex; justify-content: space-between; gap: 1rem; }
+aside ul li span:first-child { flex: 1; }
 aside h2 { margin: 1rem 0 0.5rem; }
 aside p { margin: 0.5rem 0; }
 
@@ -156,6 +157,9 @@ aside p { margin: 0.5rem 0; }
 .card.dish { text-align: left; }
 .card.dish:hover:enabled { border-color: var(--accent); background: var(--accent-light); }
 .price { text-align: right; white-space: nowrap; }
+.info { flex: 1; }
+.quantity { display: flex; flex-shrink: 0; align-items: center; gap: 0.5rem; }
+.quantity button { width: 32px; min-height: 32px; padding: 0; }
 .price strong, .price small, .eta { color: var(--accent) !important; }
 
 .order summary { padding: 0.25rem 0; font-size: 0.85rem; }

@@ -49,6 +49,32 @@ export default function App() {
       });
   }, [token, leave, showCart]);
 
+  async function saveCart(path, options) {
+    try {
+      showCart(await getJson(path, { token, ...options }));
+      return "";
+    } catch (error) {
+      setCartError(error.message);
+      return error.message;
+    }
+  }
+
+  function addDish(dishId) {
+    return saveCart("/api/cart/items", { body: { dish_id: dishId } });
+  }
+
+  function changeQuantity(dishId, quantity) {
+    return saveCart(`/api/cart/items/${dishId}`, { body: { quantity }, method: "PATCH" });
+  }
+
+  function clearCart() {
+    return saveCart("/api/cart", { method: "DELETE" });
+  }
+
+  async function replaceCart(dishId) {
+    return (await clearCart()) || addDish(dishId);
+  }
+
   const loadOrders = useCallback(() => {
     getJson("/api/orders", { token })
       .then((newOrders) => {
@@ -97,7 +123,7 @@ export default function App() {
         <button className="quiet" onClick={handleLogOut}>Log out</button>
       </header>
       <aside>
-        <Cart token={token} cart={cart} error={cartError} onCart={showCart} />
+        <Cart cart={cart} error={cartError} onClear={clearCart} onQuantity={changeQuantity} />
         <Orders orders={orders} error={ordersError} />
       </aside>
       <Chat
@@ -106,6 +132,7 @@ export default function App() {
         cart={cart}
         orders={orders}
         onCart={showCart}
+        cartActions={{ add: addDish, changeQuantity, replace: replaceCart }}
         onOrderChange={loadOrders}
         onSessionEnd={() => leave(SESSION_ENDED)}
       />
