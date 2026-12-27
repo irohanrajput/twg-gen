@@ -9,15 +9,17 @@ from app.models.chat import Conversation, Message
 from app.models.users import User
 
 
-def open_conversation(session: Session, user: User, conversation_id: UUID | None) -> UUID:
+def open_conversation(
+    session: Session, user: User, conversation_id: UUID | None, is_guest: bool
+) -> UUID:
     if conversation_id is None:
-        conversation = Conversation(user_id=user.id)
+        conversation = Conversation(user_id=user.id, is_guest=is_guest)
         session.add(conversation)
         session.commit()
         return conversation.id
 
     conversation = session.get(Conversation, conversation_id)
-    if conversation is None or conversation.user_id != user.id:
+    if conversation is None or conversation.user_id != user.id or conversation.is_guest != is_guest:
         raise NotFound("Conversation not found")
     return conversation.id
 

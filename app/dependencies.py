@@ -18,8 +18,8 @@ def get_token(credentials: Annotated[HTTPAuthorizationCredentials, Depends(HTTPB
 TokenDep = Annotated[str, Depends(get_token)]
 
 
-def get_current_user(request: Request, session: SessionDep, token: TokenDep):
-    user = auth.authenticate(session, token)
+def find_user(request: Request, session: Session, token: str, allow_guest: bool) -> User:
+    user = auth.authenticate(session, token, allow_guest)
     if user is None:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
@@ -30,4 +30,13 @@ def get_current_user(request: Request, session: SessionDep, token: TokenDep):
     return user
 
 
+def get_current_user(request: Request, session: SessionDep, token: TokenDep) -> User:
+    return find_user(request, session, token, allow_guest=False)
+
+
+def get_cart_user(request: Request, session: SessionDep, token: TokenDep) -> User:
+    return find_user(request, session, token, allow_guest=True)
+
+
 CurrentUser = Annotated[User, Depends(get_current_user)]
+CartUser = Annotated[User, Depends(get_cart_user)]

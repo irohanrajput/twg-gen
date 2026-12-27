@@ -27,6 +27,9 @@ STATUSES_BEFORE_PICKUP = [OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.
 
 JWT_ALGORITHM = "HS256"
 JWT_SECRET_MIN_LENGTH = 32
+GUEST_CLAIM = "guest"
+GUEST_TOKEN_HOURS = 2
+GUEST_REFUSED = "Only the owner of this cart can do that"
 
 PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
@@ -35,6 +38,8 @@ CHAT_MAX_LENGTH = 1000
 MAX_BUDGET = 100_000
 
 COORDINATE_DECIMALS = 5
+MAX_LATITUDE = 90
+MAX_LONGITUDE = 180
 DEFAULT_ADDRESS = "City centre"
 
 
@@ -115,10 +120,21 @@ class ChatEvent(StrEnum):
 
 
 class ToolName(StrEnum):
+    SEARCH_RESTAURANTS = "search_restaurants"
+    GET_MENU = "get_menu"
+    ADD_TO_CART = "add_to_cart"
     VIEW_CART = "view_cart"
     PREVIEW_ORDER = "preview_order"
     PLACE_ORDER = "place_order"
     USER_PROFILE = "user_profile"
+
+
+GUEST_TOOLS = [
+    ToolName.SEARCH_RESTAURANTS,
+    ToolName.GET_MENU,
+    ToolName.ADD_TO_CART,
+    ToolName.VIEW_CART,
+]
 
 
 class AudioType(StrEnum):

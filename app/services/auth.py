@@ -7,7 +7,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import EmailTaken
+from app.core.constants import GUEST_REFUSED
+from app.core.errors import EmailTaken, NotAllowed
 from app.core.logs import log_event, log_warning
 from app.models.users import RevokedToken, User
 from app.schemas.auth import SignupIn
@@ -17,10 +18,14 @@ from app.services.users import create_user
 hasher = PasswordHasher()
 
 
-def authenticate(session: Session, token: str) -> User | None:
+def authenticate(session: Session, token: str, allow_guest: bool = False) -> User | None:
     claims = read_token(token)
     if claims is None:
         return None
+
+    if claims.is_guest and not allow_guest:
+        log_warning("guest_refused", user_id=claims.user_id)
+        raise NotAllowed(GUEST_REFUSED)
 
     if session.get(RevokedToken, claims.jti):
         log_warning("token_rejected", reason="revoked")
@@ -58,6 +63,11 @@ def login(session: Session, email: str, password: str) -> str | None:
 
     log_event("user_logged_in", user_id=user.id)
     return create_token(user.id)
+
+
+def share_cart(user: User) -> str:
+    log_event("cart_shared", user_id=user.id)
+    return create_token(user.id, is_guest=True)
 
 
 def logout(session: Session, token: str) -> None:

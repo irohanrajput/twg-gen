@@ -13,6 +13,8 @@ from app.core.config import settings
 from app.core.constants import (
     CHAT_ERROR,
     GAVE_UP,
+    GUEST_REFUSED,
+    GUEST_TOOLS,
     MAX_ROUNDS,
     MS_PER_SECOND,
     YES_NEEDED,
@@ -25,11 +27,13 @@ from app.core.logs import log_error, log_event, log_warning
 from app.core.prompts import (
     CART_NOTE,
     CITY_RULES,
+    GUEST_NOTE,
     LANGUAGE_NOTE,
     NEEDS_REMOVAL_YES,
     NEEDS_YES,
     PROMPT,
     SEARCH_FIRST,
+    USUAL_NOTE,
 )
 from app.mcp.server import mcp_app
 from app.models.users import Profile, User
@@ -122,17 +126,22 @@ def needs_removal_yes(messages: list[dict], call: dict) -> bool:
     return True
 
 
-def make_instructions(
-    profile: Profile, cities: list[str], cart: dict, has_ordered_before: bool
-) -> str:
+def describe_owner(session: Session, profile: Profile) -> str:
+    details = (
+        f"Budget: {profile.default_budget or 'not set'}. Likes: {profile.likes or 'not saved'}."
+    )
+    if has_ordered(session, profile.user_id):
+        details += f"\n{USUAL_NOTE}"
+    return details
+
+
+def make_instructions(profile: Profile, cities: list[str], cart: dict, about_user: str) -> str:
     allergens = ", ".join(allergen.code for allergen in profile.allergens) or "none"
     return (
         f"{PROMPT}\n\n"
         f"{CITY_RULES.format(cities=', '.join(cities), city=profile.city)}\n\n"
-        f"Diet: {profile.diet}. Allergies: {allergens}. "
-        f"Budget: {profile.default_budget or 'not set'}. "
-        f"Likes: {json.dumps(profile.likes)}. "
-        f"Has ordered before: {'yes' if has_ordered_before else 'no'}.\n"
+        f"Diet: {profile.diet}. Allergies: {allergens}.\n"
+        f"{about_user}\n"
         f"Time: {describe_time()}.\n"
         f"Current cart: {json.dumps(cart)}"
     )
@@ -152,13 +161,24 @@ def format_event(name: str, data: dict) -> str:
 
 
 async def run_loop(
-    session: Session, user: User, token: str, conversation_id: UUID, text: str, stats: dict
+    session: Session,
+    user: User,
+    token: str,
+    conversation_id: UUID,
+    text: str,
+    is_guest: bool,
+    stats: dict,
 ) -> AsyncIterator[str]:
-    tools = [*await list_tools(token), USER_PROFILE_TOOL]
+    tools = await list_tools(token)
+    if is_guest:
+        tools = [tool for tool in tools if tool["name"] in GUEST_TOOLS]
+        about_user = GUEST_NOTE
+    else:
+        tools.append(USER_PROFILE_TOOL)
+        about_user = describe_owner(session, user.profile)
+
     cart, _ = await use_tool(token, ToolName.VIEW_CART, {})
-    instructions = make_instructions(
-        user.profile, list_cities(session), cart, has_ordered(session, user.id)
-    )
+    instructions = make_instructions(user.profile, list_cities(session), cart, about_user)
 
     messages = load_messages(session, conversation_id)
     notes = f"{make_cart_note(cart)}\n{LANGUAGE_NOTE}"
@@ -213,7 +233,9 @@ async def run_loop(
             name, arguments = call["name"], call["arguments"]
             yield format_event(ChatEvent.TOOL_CALL, {"name": name, "arguments": arguments})
 
-            if needs_another_yes(messages, call):
+            if is_guest and name not in GUEST_TOOLS:
+                result, is_error = GUEST_REFUSED, True
+            elif needs_another_yes(messages, call):
                 result, is_error = NEEDS_YES, True
             elif needs_removal_yes(messages, call):
                 result, is_error = NEEDS_REMOVAL_YES, True
@@ -248,14 +270,14 @@ async def run_loop(
 
 
 async def chat(
-    session: Session, user: User, token: str, conversation_id: UUID, text: str
+    session: Session, user: User, token: str, conversation_id: UUID, text: str, is_guest: bool
 ) -> AsyncIterator[str]:
     started_at = perf_counter()
     user_id = user.id
     stats = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "cited_ids": []}
 
     try:
-        async for event in run_loop(session, user, token, conversation_id, text, stats):
+        async for event in run_loop(session, user, token, conversation_id, text, is_guest, stats):
             yield event
     except Exception:
         log_error("genie_failed")

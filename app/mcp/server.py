@@ -84,14 +84,14 @@ def search_restaurants(
     except ValidationError as error:
         raise ToolError(str(error)) from error
 
-    with user_session() as (session, user):
+    with user_session(allow_guest=True) as (session, user):
         return search.search_restaurants(session, user.profile, filters)
 
 
 @mcp.tool()
 def get_menu(restaurant_id: Text) -> MenuOut:
     """Show the dishes at one restaurant that are safe for the user."""
-    with user_session() as (session, user):
+    with user_session(allow_guest=True) as (session, user):
         return restaurants.get_menu(session, user.profile, restaurant_id)
 
 
@@ -102,15 +102,15 @@ def add_to_cart(
 ) -> CartOut:
     """Add a dish to the cart or change its quantity. The quantity is the total the cart
     should hold: to add one more when it has 1, send 2. Quantity 0 removes the dish.
-    A cart holds dishes from one restaurant only."""
-    with user_session() as (session, user):
+    A cart can hold dishes from several restaurants."""
+    with user_session(allow_guest=True) as (session, user):
         return cart.set_cart_item(session, user, dish_id, quantity)
 
 
 @mcp.tool()
 def view_cart() -> CartOut:
     """Show the user's cart: dishes, total, ETA and any problems."""
-    with user_session() as (session, user):
+    with user_session(allow_guest=True) as (session, user):
         return cart.view_cart(session, user)
 
 

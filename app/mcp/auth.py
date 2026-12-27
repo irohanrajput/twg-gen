@@ -22,13 +22,13 @@ class UserTokenVerifier(TokenVerifier):
 # Every tool runs inside this: it opens a database session, finds the user from
 # the token, turns refusals into errors the assistant can read, then closes the session.
 @contextmanager
-def user_session():
+def user_session(allow_guest: bool = False):
     token = get_access_token().token
     with SessionLocal() as session:
-        user = authenticate(session, token)
-        if user is None:
-            raise ToolError("Your token has expired. Please log in again.")
         try:
+            user = authenticate(session, token, allow_guest)
+            if user is None:
+                raise ToolError("Your token has expired. Please log in again.")
             yield session, user
         except (InvalidInput, NotAllowed, NotFound) as error:
             raise ToolError(str(error)) from error
