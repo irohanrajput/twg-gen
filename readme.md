@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Order food from any AI assistant over MCP.
+Order food from any AI assistant over MCP. See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and why.
 
 ## Status
 
@@ -12,6 +12,11 @@ Order food from any AI assistant over MCP.
 | Genie chat agent (API) | Done |
 | Web app | Done |
 | Evals | Done, see [results](#evals) |
+| Streaming replies with visible tool calls | Done |
+| Hinglish | Done, Genie replies in the user's language |
+| Order tracking in chat | Partly: Genie answers when asked, without live updates |
+| Remembering "your usual" | Not started |
+| Voice, group orders, time and weather suggestions | Not started |
 
 ## Setup
 
@@ -27,7 +32,31 @@ uv run python -m scripts.seed
 docker compose up -d --build app
 ```
 
-The app runs at `http://localhost:8100`. The REST API is documented at `/docs`.
+The web page and the API run at `http://localhost:8100`. The REST API is documented at `/docs`.
+
+`.env.example` lists every setting. Only `JWT_SECRET` and `GEMINI_API_KEY` have no default.
+
+## Web page
+
+Open `http://localhost:8100` and sign up, or click **Try it without an account** to get a test user. You can watch each tool call, and the cart updates as you chat.
+
+To work on the page itself, with live reload at `http://localhost:5173`:
+
+```
+cd web
+npm install
+npm run dev
+```
+
+## Tests
+
+With Postgres running:
+
+```
+uv run pytest
+```
+
+The tests create their own `twiggy_test` database and never touch your data.
 
 ## Get a test token
 
@@ -128,3 +157,13 @@ We had told Genie to always suggest specific dishes, so it stopped asking. We ad
 ### A failure we fixed
 
 Our first run passed 28 of 40. In 9 of the 12 failures Genie named only restaurants, because the search tool didn't return any dishes. Search now returns the top 3 matching dishes with prices, and the next five runs passed 36 to 38. Those runs used a larger Gemini model and stricter checks of our own, so they can't be compared directly with the table above.
+
+## AI usage log
+
+| Where | How AI was used |
+|---|---|
+| Planning, code and docs | An AI coding assistant helped plan, write and review the API, MCP server, Genie, web page, evals and these docs |
+| Testing | The assistant ran the tests and evals, and helped find the causes of failures |
+| In the product | Genie runs on Gemini 3.5 Flash-Lite |
+
+The design decisions were ours, such as keeping safety rules in code, using no agent framework, and choosing the model.
