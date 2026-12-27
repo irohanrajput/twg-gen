@@ -14,8 +14,11 @@ WORKDIR /srv
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
 
+COPY alembic.ini ./
 COPY app ./app
 COPY data ./data
+COPY migrations ./migrations
+COPY scripts ./scripts
 COPY --from=web /web/dist ./web/dist
 
 RUN useradd --system twiggy
