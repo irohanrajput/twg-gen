@@ -10,7 +10,8 @@ flowchart LR
     subgraph app[FastAPI app]
         api[REST routes] --> genie[Genie loop]
         genie -->|same MCP protocol, in process| mcp[MCP server, 8 tools]
-        api --> services[Services: all business rules]
+        genie -->|user_profile| services[Services: all business rules]
+        api --> services
         mcp --> services
         simulator[Order simulator] --> services
     end
@@ -105,14 +106,14 @@ Genie ends its suggestions with dish IDs, such as `[D0012]`. The server removes 
 
 | Decision | Made by |
 |---|---|
-| Is the request clear enough? | The prompt: if the user doesn't say what kind of food, ask first |
+| Is the request clear enough? | The prompt: if the user doesn't say what kind of food, ask first. If they have ordered before, suggest dishes and offer their usual instead |
 | Which tool to call, and what to say | Gemini |
 | May this dish go in the cart? | Code |
 | May this order be placed? | Code |
 
 ### Your usual and your likes
 
-When an order is placed, `dish_counts` goes up by one for each dish in it. A cancelled order takes that back. If the user asks for food without saying what kind, Genie calls `user_profile` and gets at most three usual dishes and two usual restaurants, never the counts or the order history. Dishes that are unsafe, closed or in another city are left out.
+When an order is placed, `dish_counts` goes up by one for each dish in it. A cancelled order takes that back. If a user who has ordered before asks for food without saying what kind, Genie calls `user_profile` and gets at most three usual dishes and two usual restaurants, never the counts or the order history. Dishes that are unsafe, closed or in another city are left out.
 
 Genie then suggests four dishes from a normal search and asks if the user wants one of their usual dishes again. The counts never change the search order, so new dishes keep showing up. The prompt also tells Genie to offer the usual once per chat and to pick at most two dishes for the user's likes. Code doesn't check those two.
 

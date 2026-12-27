@@ -115,5 +115,5 @@ Both of these came up while testing by hand.
 
 - Whether the dish matches the request. If the city has no paneer biryani, Genie may add another dish, and that still passes.
 - A real prompt injection. The request for "Spice House 7" passes, but that restaurant isn't in the data, so Genie never reads an injected description there.
-- Usual dishes, likes and saved allergies. Every request comes from a new user, so I checked those with separate scripts.
+- Usual dishes, likes, saved allergies and shared carts. Every request comes from a new user on their own, so I checked those with separate scripts.
 - The full meaning of a reply. Questions and refusals are found by words such as "?" and "couldn't".

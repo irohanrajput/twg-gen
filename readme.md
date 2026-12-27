@@ -72,16 +72,26 @@ Then ask: "Order me a masala dosa under ₹400." The same token also works for t
 
 | Tool | What it does |
 |---|---|
-| `search_restaurants` | Finds restaurants in the user's city by dish, cuisine, price, rating, spice or delivery time |
+| `search_restaurants` | Finds restaurants in the user's city by dish, restaurant name, cuisine, diet, allergens, price, rating, spice or delivery time |
 | `get_menu` | Lists the dishes at a restaurant that are safe for the user |
-| `add_to_cart` | Adds a dish or sets its quantity; quantity 0 removes it |
+| `add_to_cart` | Adds a dish from any restaurant or sets its quantity; quantity 0 removes it |
 | `view_cart` | Shows the cart, total and delivery time |
 | `preview_order` | Checks the cart and returns a confirmation ID, valid for 10 minutes |
 | `place_order` | Places the order; needs an unused, unexpired confirmation ID |
 | `track_order` | Shows the order's status and the minutes left |
 | `cancel_order` | Cancels an order before the restaurant starts preparing it |
 
-In the web chat, Genie has one more tool, `user_profile`, which other assistants don't get. [Decisions](DECISIONS.md#exactly-8-tools) explains why.
+### Genie's own tool
+
+In the web chat, Genie has a ninth tool, `user_profile`, that I added so it can remember the user between chats. One tool both reads and changes the profile:
+
+| What it handles | How |
+|---|---|
+| Allergies | Say "I'm allergic to peanuts" and Genie saves it. Removing one needs a second yes, which code checks |
+| Likes | Say "I love spicy food" and Genie saves it as a hint for later suggestions |
+| Usual dishes and restaurants | Read only. The app counts the dishes in every order, and Genie sees at most three dishes and two restaurants |
+
+With this, Genie can offer your usual dish when you ask for "something good", and leave out a new allergy from then on. It isn't on the MCP server, because the task names exactly 8 tools, so other assistants don't see it. Friends on a shared cart link don't get it either. [Decisions](DECISIONS.md#exactly-8-tools) and [Architecture](ARCHITECTURE.md#your-usual-and-your-likes) have more.
 
 ## Tech stack
 
