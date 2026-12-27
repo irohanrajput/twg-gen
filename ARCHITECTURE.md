@@ -59,7 +59,7 @@ Both pages ask for the cart every 2 seconds. If a friend changes it after the ow
 
 ## MCP server
 
-The server is at `/mcp` and uses Streamable HTTP. It is stateless: it keeps no session between requests, and each one is identified by its token alone. The 8 tools are listed in the [README](readme.md#tools).
+The server is at `/mcp` and uses Streamable HTTP. It is stateless: it keeps no session between requests, and each one is identified by its token alone. The 8 tools are listed in the [README](readme.md#tools). Genie's ninth tool, `user_profile`, is not on this server.
 
 Each tool opens a database session, finds the user from the token, calls one service function and closes the session. If a service refuses, the tool returns the reason as an error the assistant can read, such as "We can't filter dishes for this allergen: sesame", followed by the allergens it does know.
 
@@ -189,6 +189,6 @@ erDiagram
 - If about 15 people message Genie at the same moment, the app runs out of database connections. Those chats can hang for 30 seconds, and some fail.
 - If a user removes a dish and adds it again by chat, Genie sometimes adds 2 instead of 1.
 - A shared cart link can't be cancelled. It stops working after 2 hours.
-- A friend can work out the owner's diet and allergies from the dishes that are refused.
+- A friend can work out the owner's diet and allergies from the dishes that are refused, and can see when the cart is over the owner's budget.
 - One delivery from several restaurants is a simplification. The travel time is the longest single trip, not a route through all of them.
 - There are no rate limits yet.

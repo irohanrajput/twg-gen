@@ -30,7 +30,8 @@ To try it, open the web page and press Log in. The second account below is alrea
 |---|---|
 | Accounts with a diet, allergies, city and budget | Done |
 | Restaurant search, menus, cart and orders | Done |
-| MCP server with 8 tools | Done |
+| MCP server with the 8 tools from the task | Done |
+| A ninth tool, `user_profile`, only for Genie in the web chat | Done |
 | Chat with Genie, with every tool call shown on the page | Done |
 | Dishes, order previews and placed orders shown as cards | Done |
 | A yes before every order, and a second one above ₹2,000 or over your budget | Done |
@@ -91,7 +92,7 @@ In the web chat, Genie has a ninth tool, `user_profile`, that I added so it can 
 | Likes | Say "I love spicy food" and Genie saves it as a hint for later suggestions |
 | Usual dishes and restaurants | Read only. The app counts the dishes in every order, and Genie sees at most three dishes and two restaurants |
 
-With this, Genie can offer your usual dish when you ask for "something good", and leave out a new allergy from then on. It isn't on the MCP server, because the task names exactly 8 tools, so other assistants don't see it. Friends on a shared cart link don't get it either. [Decisions](DECISIONS.md#exactly-8-tools) and [Architecture](ARCHITECTURE.md#your-usual-and-your-likes) have more.
+With this, Genie can offer your usual dish when you ask for "something good", and leave out a new allergy from then on. It isn't on the MCP server, because the task names exactly 8 tools, so other assistants don't see it. Friends on a shared cart link don't get it either. [Decisions](DECISIONS.md#8-mcp-tools-and-a-ninth-only-for-genie) and [Architecture](ARCHITECTURE.md#your-usual-and-your-likes) have more.
 
 ## Tech stack
 

@@ -14,7 +14,7 @@ The REST API, the MCP server and Genie are one FastAPI app. They all call the sa
 
 ## Genie uses our own MCP server
 
-Genie could call the service functions directly. It goes through the MCP server instead, so it gets the same 8 ordering tools and the same refusals as any outside assistant, and each chat also tests the MCP server. The call stays inside the app and doesn't use the network. It adds a little work to every tool call.
+Genie could call the service functions directly. It goes through the MCP server instead, so it gets the same 8 ordering tools and the same refusals as any outside assistant, and each chat also tests the MCP server. Its ninth tool, `user_profile`, is the only one that runs outside the MCP server. The call stays inside the app and doesn't use the network. It adds a little work to every tool call.
 
 ## Safety rules in code, not in the prompt
 
@@ -26,11 +26,13 @@ In one eval run Gemini tried to place an over-budget order after a single yes. T
 
 `preview_order` creates the ID and `place_order` needs it. The ID is tied to the exact cart, total and address the user saw, and it works once. An assistant therefore can't skip the preview or change the cart after it. For outside assistants this still can't prove that a person said yes.
 
-## Exactly 8 tools
+## 8 MCP tools, and a ninth only for Genie
 
-The task names 8 tools, so there are 8. When users asked for food in another city, a ninth tool to switch cities was tempting. I put a city menu on the page instead, and Genie tells people to use it.
+The task names 8 tools, so the MCP server has those 8 and no others.
 
-Reading and changing the profile is a separate tool, `user_profile`, that only Genie in the web chat has. The MCP server still has exactly 8. The cost is that other assistants can't save an allergy or see your usual dishes.
+Genie in the web chat has a ninth, `user_profile`. I added it so Genie can save your allergies and what you like, and look up the dishes and restaurants you usually order. Reading and changing are one tool, to keep it simple. It runs inside the app and not on the MCP server, because a ninth tool there would no longer match the task. The cost is that other assistants can't save an allergy or see your usual dishes.
+
+I didn't add a tool for switching cities. There is a city menu on the page, and Genie tells people to use it.
 
 ## Search returns dishes, not only restaurants
 
