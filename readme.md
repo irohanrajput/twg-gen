@@ -107,9 +107,19 @@ With this, Genie can offer your usual dish when you ask for "something good", an
 
 I didn't use LangGraph or LangChain. Genie isn't a very complicated system, and a framework would have been over-engineering, so I wrote a simple loop. [How the loop works](ARCHITECTURE.md#the-ai-loop).
 
-## Evals
+## [Evals](EVALS_REPORT.md)
 
-The current version passed all 40 test requests on the live server, with no diet, allergy or order rule broken. The first run ever passed 28. Replies vary, so a run can also score 37 to 39. [The full report](EVALS_REPORT.md) has every score and every failure I looked into.
+Results of the last run on the live server, with all 40 requests from the task's data:
+
+| | Result |
+|---|---|
+| Passed | 40 of 40 |
+| Diet, allergy or order rules broken | 0 |
+| Average tool calls per request | 2.0 |
+| Average time per message | 2.9 s |
+| Cost for all 40 | $0.14 |
+
+The first run ever passed 28. Replies vary, so a run can also score 37 to 39. The report linked in the heading has every score and every failure I looked into. To run them yourself, start the app and use `uv run python -m evals.run`.
 
 ## Run it locally
 

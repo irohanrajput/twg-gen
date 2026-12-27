@@ -182,7 +182,7 @@ erDiagram
 - `is_guest` on a conversation keeps the chats of the owner and of friends apart.
 - Logged-out tokens are kept in one more table, not shown here, until they expire.
 
-## Known limits
+## Trade-offs and known limits
 
 - For outside assistants, code guarantees a preview and an accepted total. It can't prove that a person said yes.
 - If a dish isn't available, Genie may add a similar one without saying clearly that it changed.
