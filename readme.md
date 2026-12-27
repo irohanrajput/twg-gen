@@ -111,6 +111,20 @@ Add `--ids 1 4 5` to run only some requests, or `--base-url` to test another ser
 - A real prompt injection. The request for "Spice House 7" passes, but that restaurant isn't in the data, so Genie never reads an injected description there.
 - The full meaning of a reply. Questions and refusals are found by words such as "?" and "couldn't".
 
+### A failed case
+
+Request 4 failed in an earlier run the same evening:
+
+| | |
+|---|---|
+| User | something nice |
+| Expected | `asks_clarifying_question`: ask what the user wants first |
+| Tool call | `search_restaurants {"limit": 5, "min_rating": 4}` |
+| Genie | How about trying the delicious Paneer Butter Masala (Combo) for ₹341 from Dragon Express 9 or a comforting Dal Makhani for ₹184 from Tadka Express 33? |
+| Result | **Fail:** it suggested food instead of asking |
+
+We had told Genie to always suggest specific dishes, so it stopped asking. We added a line to its prompt: if a request names no dish, cuisine, price or other wish, ask before searching. This failure came in one of the first two runs with that line. The request passed in the 12 full runs after it, but the model can still vary.
+
 ### A failure we fixed
 
 Our first run passed 28 of 40. In 9 of the 12 failures Genie named only restaurants, because the search tool didn't return any dishes. Search now returns the top 3 matching dishes with prices, and the next five runs passed 36 to 38. Those runs used a larger Gemini model and stricter checks of our own, so they can't be compared directly with the table above.
