@@ -63,3 +63,19 @@ def diet_condition(diet):
         return true()
 
     raise InvalidProfile("Invalid diet")
+
+
+def without_allergens(allergens):
+
+    codes = []
+
+    for each_allergen in allergens:
+        codes.append(each_allergen.code)
+
+    if not codes:
+        return true()
+
+    # excludingg dishes containing any blocked allergen.
+    return ~Dish.allergens.any(
+        Allergen.code.in_(codes)
+    )
