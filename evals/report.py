@@ -5,11 +5,11 @@ from enum import StrEnum
 
 from evals.client import Turn
 
-MODEL = "gemini-helium"
+MODEL = "gemini-3.5-flash-lite"
 PRICE_SOURCE = "https://aistudio.google.com/docs/pricing"
 PRICE_CHECKED_ON = "2026-12-27"
-INPUT_USD_PER_MILLION = 1.50
-OUTPUT_USD_PER_MILLION = 7.50
+INPUT_USD_PER_MILLION = 0.30
+OUTPUT_USD_PER_MILLION = 2.50
 MILLION = 1_000_000
 MS_PER_SECOND = 1000
 
