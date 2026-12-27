@@ -6,6 +6,7 @@ from fastapi import FastAPI, status
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.core.constants import APP_NAME
 from app.core.errors import EmailTaken, InvalidInput, NotAllowed, NotFound
 from app.core.logs import configure_logging
 from app.core.middleware import log_requests
@@ -26,7 +27,7 @@ async def lifespan(app: FastAPI):
         simulator.cancel()
 
 
-app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+app = FastAPI(title=APP_NAME, lifespan=lifespan)
 app.middleware("http")(log_requests)
 app.include_router(auth.router)
 app.include_router(users.router)

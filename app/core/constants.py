@@ -60,7 +60,53 @@ HIGH_TOTAL = 2000
 CONFIRMATION_MINUTES = 10
 SIMULATOR_CHECK_SECONDS = 1
 
+APP_NAME = "Twiggy Genie"
+MCP_NAME = "twiggyyyyyyyyy"
+MS_PER_SECOND = 1000
+SERVER_ERROR = "Something went wrong"
+CHAT_ERROR = "Something went wrong. Please try again."
+
+
+class MessageType(StrEnum):
+    USER_INPUT = "user_input"
+    MODEL_OUTPUT = "model_output"
+    FUNCTION_CALL = "function_call"
+    FUNCTION_RESULT = "function_result"
+
+
+class GeminiEvent(StrEnum):
+    STEP_START = "step.start"
+    STEP_DELTA = "step.delta"
+    STEP_STOP = "step.stop"
+    COMPLETED = "interaction.completed"
+    ERROR = "error"
+
+
+class GeminiDelta(StrEnum):
+    TEXT = "text"
+    THOUGHT_SIGNATURE = "thought_signature"
+    ARGUMENTS = "arguments_delta"
+
+
+class ChatEvent(StrEnum):
+    TEXT = "text"
+    TOOL_CALL = "tool_call"
+    TOOL_RESULT = "tool_result"
+    CART = "cart"
+    ERROR = "error"
+    DONE = "done"
+
+
+class ToolName(StrEnum):
+    VIEW_CART = "view_cart"
+    PREVIEW_ORDER = "preview_order"
+    PLACE_ORDER = "place_order"
+
+
+YES_NEEDED = 1
+YES_NEEDED_HIGH_TOTAL = 2
 MAX_ROUNDS = 10
+GAVE_UP = "I couldn't finish that. Could you say it another way?"
 FULL_TURNS = 3
 RECENT_TURNS = 10
 MAX_TURNS = 100
