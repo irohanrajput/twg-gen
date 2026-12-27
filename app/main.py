@@ -1,8 +1,10 @@
 import asyncio
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.core.errors import EmailTaken, InvalidInput, NotAllowed, NotFound
 from app.core.logs import configure_logging
@@ -10,6 +12,8 @@ from app.core.middleware import log_requests
 from app.mcp.server import mcp, mcp_app
 from app.routes import auth, cart, catalogue, chat, evaluation, orders, restaurants, users
 from app.services.simulator import run_simulator
+
+WEB_BUILD = Path(__file__).parent.parent / "web" / "dist"
 
 configure_logging()
 
@@ -57,6 +61,14 @@ def not_found(request, error):
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
+
+
+if WEB_BUILD.exists():
+    app.mount("/assets", StaticFiles(directory=WEB_BUILD / "assets"))
+
+    @app.get("/", include_in_schema=False)
+    def web_page():
+        return FileResponse(WEB_BUILD / "index.html")
 
 
 app.mount("/", mcp_app)
