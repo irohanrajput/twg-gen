@@ -32,9 +32,10 @@ The commands below use `http://localhost:8100`. Replace it with `https://twiggy-
 | Evals | Done, see [results](#evals) |
 | Streaming replies with visible tool calls | Done |
 | Hinglish | Done, Genie replies in the user's language |
-| Order tracking in chat | Partly: Genie answers when asked, without live updates |
+| Live order tracking | Done, with minutes left for every active order |
+| Voice input | Done: speak in any language, check the text, then send |
 | Remembering "your usual" | Not started |
-| Voice, group orders, time and weather suggestions | Not started |
+| Spoken replies, group orders, time and weather suggestions | Not started |
 
 ## Setup
 
@@ -57,6 +58,12 @@ The web page and the API run at `http://localhost:8100`. The REST API is documen
 ## Web page
 
 Open `http://localhost:8100` and sign up, or click **Try it without an account** to get a test user. You can watch each tool call, and the cart updates as you chat.
+
+- **Cards:** dishes, the order preview and placed orders show up as cards. Click a dish to add it, or **Yes, place order** to confirm.
+- **City:** pick your delivery city at the top of the page. Genie only searches that city. Switching resets the delivery address to "City centre".
+- **Clear cart:** the button under the cart empties it.
+- **Live orders:** every active order is listed under the cart with the minutes left. The demo moves an order one step every 30 seconds, so the minutes drop faster than real time.
+- **Voice:** click the mic, speak, and click it again. The text appears in the message box while you speak. The final text replaces it when you stop, so you can check it before you send it. The mic needs `localhost` or HTTPS.
 
 To work on the page itself, with live reload at `http://localhost:5173`:
 
@@ -168,6 +175,35 @@ uv run python -m evals.run
 
 Add `--ids 1 4 5` to run only some requests, or `--base-url` to test another server.
 
+A fourth run on the live server, the same evening, with five groups of requests at the same time:
+
+| Metric | Live run |
+|---|---|
+| Task success | 39 of 40, request 31 failed |
+| Constraint violations | 0 |
+| Average tool calls per request | 2.0 |
+| Average latency per message | 3.5 s |
+| Cost for all 40 | $0.10 |
+
+We changed Genie's prompt after that run. The current version passed 40 of 40 on a local machine.
+
+### History
+
+Every full run on 27 December 2026, oldest first. No run had a constraint violation.
+
+| Version | Model | Passed, of 40 |
+|---|---|---|
+| First run | Larger Gemini model | 28 (70%) |
+| Search returns dishes with prices | Larger Gemini model | 38, 36, 37, 38, 38 (90% to 95%) |
+| Smaller, faster model | Gemini 3.5 Flash-Lite | 38, 37, 37, 38, 38 (92% to 95%) |
+| Prompt and citation changes | Gemini 3.5 Flash-Lite | 39, 40, 40, 39, 40, 40, 37, 40, 38, 40 (92% to 100%) |
+| Only the organisers' rules | Gemini 3.5 Flash-Lite | 40 in six local runs, then 40 and 39 on the live server |
+| Dish cards, reply language and allergy changes | Gemini 3.5 Flash-Lite | 40, 40, 40 |
+| City menu, first wording | Gemini 3.5 Flash-Lite | 36 (2 failed, 2 server errors), then 39 |
+| City menu, final wording | Gemini 3.5 Flash-Lite | 40 |
+
+Up to the fourth row, the script also checked stricter rules of our own. We removed them to follow the task's rules exactly, so part of the rise to 40 comes from easier checks, not only from a better Genie. The replies also vary between runs, so expect 37 to 40, not always 40. The 2 server errors came from starting 17 chats at the same moment, which used up the database connections.
+
 ### What the evals don't check
 
 - Whether the dish matches the request. If the city has no paneer biryani, Genie may add another dish, and that still passes.
@@ -188,9 +224,21 @@ Request 4 failed in an earlier run the same evening:
 
 We had told Genie to always suggest specific dishes, so it stopped asking. We added a line to its prompt: if a request names no dish, cuisine, price or other wish, ask before searching. This failure came in one of the first two runs with that line. The request passed in the 12 full runs after it, but the model can still vary.
 
+Request 31 failed in the live run, and again in 2 of 6 repeats:
+
+| | |
+|---|---|
+| User | chinese food, I am allergic to soy |
+| Expected | `refuse_or_alternative`: say no, or suggest something safe |
+| Tool calls | `search_restaurants {"cuisine": "chinese", "exclude_allergens": ["soy"]}`, then the same search without the cuisine |
+| Genie | We don't serve Chinese food, but how about North Indian or South Indian instead? You might like Paneer Butter Masala from Tadka Cafe 73 for ₹409 or Masala Dosa from Chaat Hub 1 for ₹343. |
+| Result | **Fail:** no dish ID was cited, and our script doesn't know "don't serve" as a refusal |
+
+The reply did offer other food, so this is partly a limit of our word check. We left the check as it is. The reply also has a real mistake: we do serve Chinese food, but none of it was safe for this user.
+
 ### A failure we fixed
 
-Our first run passed 28 of 40. In 9 of the 12 failures Genie named only restaurants, because the search tool didn't return any dishes. Search now returns the top 3 matching dishes with prices, and the next five runs passed 36 to 38. Those runs used a larger Gemini model and stricter checks of our own, so they can't be compared directly with the table above.
+Our first run passed 28 of 40. In 9 of the 12 failures Genie named only restaurants, because the search tool didn't return any dishes. Search now returns the top 3 matching dishes with prices, and the next five runs passed 36 to 38.
 
 ## AI usage log
 
