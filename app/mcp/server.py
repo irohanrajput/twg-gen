@@ -133,7 +133,7 @@ def place_order(confirmation_id: UUID, accept_total: bool = False) -> OrderOut:
 
 @mcp.tool()
 def track_order(order_id: UUID) -> OrderOut:
-    """Show the current status of one of the user's orders."""
+    """Show the status of one of the user's orders and the minutes left until it arrives."""
     with user_session() as (session, user):
         return orders.track_order(session, user, order_id)
 

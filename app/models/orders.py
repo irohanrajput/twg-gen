@@ -36,6 +36,7 @@ class Order(Base):
     address: Mapped[str]
     total: Mapped[int]
     eta_minutes: Mapped[int]
+    travel_minutes: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     next_status_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     restaurant: Mapped[Restaurant] = relationship()

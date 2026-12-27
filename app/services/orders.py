@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from math import ceil
 from uuid import UUID
 
 from sqlalchemy import delete, select
@@ -9,16 +10,19 @@ from app.core.constants import (
     CONFIRMATION_MINUTES,
     HIGH_TOTAL,
     MAX_PAGE_SIZE,
+    STATUSES_BEFORE_PICKUP,
     OrderStatus,
 )
 from app.core.errors import NotAllowed, NotFound
 from app.core.logs import log_event
 from app.models.cart import CartItem
+from app.models.catalogue import Restaurant
 from app.models.orders import Confirmation, Order, OrderItem
 from app.models.users import User
 from app.schemas.cart import CartOut
 from app.schemas.orders import OrderOut, PreviewOut
 from app.services.cart import lock_cart, view_cart
+from app.services.delivery import travel_minutes
 
 CANCELLABLE = [OrderStatus.PLACED, OrderStatus.ACCEPTED]
 
@@ -84,6 +88,9 @@ def place_order(
     if must_accept_total(cart) and not accept_total:
         raise NotAllowed(f"The total is ₹{cart.total}. Ask the user to accept it first.")
 
+    travel = session.scalar(
+        select(travel_minutes(user.profile)).where(Restaurant.id == cart.restaurant_id)
+    )
     order = Order(
         user_id=user.id,
         confirmation_id=confirmation_id,
@@ -92,6 +99,7 @@ def place_order(
         address=address,
         total=cart.total,
         eta_minutes=cart.eta_minutes,
+        travel_minutes=travel,
         next_status_at=datetime.now(UTC) + timedelta(seconds=settings.order_step_seconds),
         items=[OrderItem(**item.model_dump()) for item in cart.items],
     )
@@ -100,6 +108,22 @@ def place_order(
     session.commit()
     log_event("order_placed", user_id=user.id, order_id=order.id, total=order.total)
     return to_order(order)
+
+
+def get_minutes_left(order: Order) -> int:
+    if order.next_status_at is None:
+        return 0
+
+    seconds_left = (order.next_status_at - datetime.now(UTC)).total_seconds()
+    step_left = max(0, seconds_left) / settings.order_step_seconds
+    if order.status == OrderStatus.OUT_FOR_DELIVERY:
+        return ceil(order.travel_minutes * step_left)
+
+    step_count = len(STATUSES_BEFORE_PICKUP)
+    steps_after_this = step_count - STATUSES_BEFORE_PICKUP.index(order.status) - 1
+    prep_minutes = order.eta_minutes - order.travel_minutes
+    prep_left = prep_minutes * (steps_after_this + step_left) / step_count
+    return ceil(prep_left + order.travel_minutes)
 
 
 def to_order(order: Order) -> OrderOut:
@@ -111,6 +135,8 @@ def to_order(order: Order) -> OrderOut:
         items=order.items,
         total=order.total,
         eta_minutes=order.eta_minutes,
+        travel_minutes=order.travel_minutes,
+        minutes_left=get_minutes_left(order),
         created_at=order.created_at,
     )
 

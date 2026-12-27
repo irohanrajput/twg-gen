@@ -30,4 +30,6 @@ class OrderOut(BaseModel):
     items: list[ItemOut]
     total: int
     eta_minutes: int
+    travel_minutes: int
+    minutes_left: int
     created_at: datetime

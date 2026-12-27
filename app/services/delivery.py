@@ -21,7 +21,11 @@ def distance_km(profile: Profile) -> ColumnElement[float]:
     return 2 * EARTH_RADIUS_KM * func.asin(func.sqrt(haversine))
 
 
-def eta_minutes(profile: Profile) -> ColumnElement[int | None]:
+def travel_minutes(profile: Profile) -> ColumnElement[int]:
     travel_time = distance_km(profile) / DELIVERY_SPEED_KMH * MINUTES_PER_HOUR
-    eta = cast(func.ceil(Dish.prep_minutes + travel_time), Integer)
+    return cast(func.ceil(travel_time), Integer)
+
+
+def eta_minutes(profile: Profile) -> ColumnElement[int | None]:
+    eta = Dish.prep_minutes + travel_minutes(profile)
     return case((Restaurant.city == profile.city, eta), else_=None)

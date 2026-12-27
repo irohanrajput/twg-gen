@@ -23,6 +23,8 @@ class OrderStatus(StrEnum):
     CANCELLED = "CANCELLED"
 
 
+STATUSES_BEFORE_PICKUP = [OrderStatus.PLACED, OrderStatus.ACCEPTED, OrderStatus.PREPARING]
+
 JWT_ALGORITHM = "HS256"
 JWT_SECRET_MIN_LENGTH = 32
 
