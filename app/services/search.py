@@ -1,7 +1,7 @@
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.core.constants import SortBy
+from app.core.constants import TOP_DISHES, SortBy
 from app.core.logs import log_event
 from app.models.catalogue import Dish, Restaurant
 from app.models.users import Profile
@@ -12,6 +12,7 @@ from app.schemas.catalogue import (
     RestaurantOut,
     RestaurantPage,
     SearchFilters,
+    TopDish,
 )
 from app.services.catalogue import find_allergens, find_cuisine
 from app.services.delivery import eta_minutes
@@ -107,6 +108,22 @@ def search_dishes(session: Session, profile: Profile, filters: SearchFilters) ->
     return DishPage(total=total, hidden_dishes=hidden_dishes, items=items)
 
 
+def find_top_dishes(
+    session: Session,
+    profile: Profile,
+    conditions: list[ColumnElement[bool]],
+    restaurant_ids: list[str],
+) -> dict[str, list[TopDish]]:
+    in_these_restaurants = conditions + [Dish.restaurant_id.in_(restaurant_ids)]
+    top_dishes = {restaurant_id: [] for restaurant_id in restaurant_ids}
+
+    for dish, _ in select_dishes(session, profile, in_these_restaurants, Dish.rating.desc()):
+        dishes = top_dishes[dish.restaurant_id]
+        if len(dishes) < TOP_DISHES:
+            dishes.append(TopDish(id=dish.id, name=dish.name, price=dish.price))
+    return top_dishes
+
+
 def search_restaurants(
     session: Session, profile: Profile, filters: SearchFilters
 ) -> RestaurantPage:
@@ -134,14 +151,19 @@ def search_restaurants(
         .offset(filters.offset)
     )
 
+    rows = session.execute(query).all()
+    restaurant_ids = [restaurant.id for restaurant, *_ in rows]
+    top_dishes = find_top_dishes(session, profile, safe_conditions, restaurant_ids)
+
     items = []
-    for restaurant, dish_count, price, eta in session.execute(query):
+    for restaurant, dish_count, price, eta in rows:
         items.append(
             RestaurantMatch(
                 **restaurant_fields(restaurant, profile),
                 matching_dishes=dish_count,
                 lowest_price=price,
                 fastest_eta_minutes=eta,
+                top_dishes=top_dishes[restaurant.id],
             )
         )
 

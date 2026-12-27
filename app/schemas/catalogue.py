@@ -71,10 +71,17 @@ class RestaurantOut(BaseModel):
     can_order: bool
 
 
+class TopDish(BaseModel):
+    id: str
+    name: str
+    price: int
+
+
 class RestaurantMatch(RestaurantOut):
     matching_dishes: int
     lowest_price: int
     fastest_eta_minutes: int
+    top_dishes: list[TopDish]
 
 
 class DishOut(BaseModel):
