@@ -9,13 +9,13 @@ function errorText(detail) {
   return detail || UNKNOWN_ERROR;
 }
 
-async function request(path, { token, body, signal } = {}) {
+async function request(path, { token, body, signal, method = body ? "POST" : "GET" } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const options = { method: body ? "POST" : "GET", headers, body: JSON.stringify(body), signal };
+  const options = { method, headers, body: JSON.stringify(body), signal };
   const response = await fetch(path, options).catch(() => {
     throw new Error(CONNECTION_ERROR);
   });

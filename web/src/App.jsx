@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getJson, logOut, UNAUTHORIZED } from "./api.js";
 import Cart from "./Cart.jsx";
 import Chat from "./Chat.jsx";
+import City from "./City.jsx";
 import Login from "./Login.jsx";
 import Orders, { isActive } from "./Orders.jsx";
 
@@ -91,6 +92,7 @@ export default function App() {
     <div className="app">
       <header>
         <h1>Twiggy Genie</h1>
+        <City token={token} onChange={loadCart} />
         <button className="quiet" onClick={() => setChatNumber(chatNumber + 1)}>New chat</button>
         <button className="quiet" onClick={handleLogOut}>Log out</button>
       </header>
