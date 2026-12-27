@@ -70,7 +70,17 @@ While an order is active, the page asks for it every 3 seconds. A push connectio
 
 ## Add changes the cart, Continue calls Genie
 
-Tapping Add used to send a chat message, so each dish started a new reply. Now the cards change the cart directly, and Genie takes over when the user presses Continue. An order can only come from one restaurant, so adding a dish from another one asks before it replaces the cart.
+Tapping Add used to send a chat message, so each dish started a new reply. Now the cards change the cart directly, and Genie takes over when the user presses Continue.
+
+## One cart for any restaurant
+
+A cart used to hold dishes from one restaurant. Genie suggests dishes from different restaurants, so tapping two cards often ended in a refusal. Now any dish can go in the cart, and everything is one order with one total and one delivery time. The cost is realism: a real delivery would need several pickups.
+
+## Friends share the cart, not the chat
+
+A friend opens a link and gets their own chat with Genie, without an account. They add to the same cart, and only the owner can order. One shared chat would let a friend's "yes" place the owner's order.
+
+Both pages check the cart every 2 seconds. Server-sent events would be faster, but each open page would hold a connection, and 2 seconds is enough for a cart.
 
 ## Voice goes into the message box, not to Genie
 
@@ -78,7 +88,7 @@ After you speak, the text appears in the message box and you press send yourself
 
 ## One line decides the reply language
 
-I tried longer rules for Hinglish and they made things worse; one English message got a reply in Tamil. What works best is a short note attached to each message. It gets 30 to 32 of 32 test messages right.
+I tried longer rules for Hinglish and they made things worse; one English message got a reply in Tamil. What works best is a short note attached to each message. It gets 28 to 32 of 32 test messages right. The misses I looked at were English messages answered in Hinglish.
 
 ## Evals are scored by plain code
 

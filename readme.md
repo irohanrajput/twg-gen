@@ -8,7 +8,7 @@ Twiggy Genie lets you order food by chatting. You can use the web page, or conne
 | MCP server | https://twiggy-genie21.vercel.app/mcp |
 | API docs | https://twiggy-genie21.vercel.app/docs |
 
-To try it, click **Try it without an account**, or log in with the password `twiggy-demo-2026`:
+To try it, open the web page and press Log in. The second account below is already filled in. Both use the password `twiggy-demo-2026`:
 
 | Email | Profile |
 |---|---|
@@ -41,7 +41,9 @@ To try it, click **Try it without an account**, or log in with the password `twi
 | Picking dishes and quantities on the cards, then continuing with Genie | Done |
 | Remembering your usual dishes, what you like and your allergies | Done |
 | Suggestions for the time of day | Done |
-| Spoken replies, group orders, weather suggestions | Not started |
+| Dishes from several restaurants in one order | Done |
+| Group orders: friends add dishes from a shared link, without an account | Done |
+| Spoken replies, weather suggestions | Not started |
 
 Orders are simulated. They move one step every 30 seconds, so the minutes left drop faster than real time.
 
@@ -96,7 +98,7 @@ I didn't use LangGraph or LangChain. Genie isn't a very complicated system, and 
 
 ## Evals
 
-The current version passed all 40 test requests on my machine, with no diet, allergy or order rule broken. The last run on the live server, before the latest changes, passed 39 of 40. The first run ever passed 28. [The full report](EVALS_REPORT.md) has every score and every failure I looked into.
+The current version passed all 40 test requests on the live server, with no diet, allergy or order rule broken. The first run ever passed 28. Replies vary, so a run can also score 37 to 39. [The full report](EVALS_REPORT.md) has every score and every failure I looked into.
 
 ## Run it locally
 

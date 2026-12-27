@@ -41,6 +41,21 @@ REST and MCP call the same functions in `app/services`, so a rule can't be skipp
 
 `POST /api/eval/token` takes a diet, allergens, a city and a budget. It creates a new user with that profile each time, so test runs never share a cart.
 
+### Sharing a cart
+
+`POST /api/cart/share` returns a guest token for the owner's cart that works for 2 hours. The page puts it in a link, after the `#`, so the browser doesn't send it to the server when the page loads.
+
+| | Owner | Friend with the link |
+|---|---|---|
+| Search, see menus, view the cart, add and change dishes | Yes | Yes |
+| Chat with Genie | Yes | Yes, in a separate chat |
+| Clear the cart, preview, place, track or cancel orders | Yes | No |
+| See or change the profile, share the cart, log out the owner | Yes | No |
+
+Every endpoint and tool refuses guest tokens unless it is marked as allowed for guests. Genie also gets only the four guest tools, and isn't told the owner's budget, likes or orders. The owner's diet and allergies still apply to everything a friend adds.
+
+Both pages ask for the cart every 2 seconds. If a friend changes it after the owner saw a preview, the old confirmation no longer matches and the owner has to check the order again.
+
 ## MCP server
 
 The server is at `/mcp` and uses Streamable HTTP. It is stateless: it keeps no session between requests, and each one is identified by its token alone. The 8 tools are listed in the [README](readme.md#tools).
@@ -132,6 +147,8 @@ curl -N -X POST http://localhost:8100/api/chat \
 
 Orders are simulated. A loop inside the app checks once a second for orders that should move on, and each step takes 30 seconds.
 
+An order can have dishes from several restaurants and arrives as one delivery. Its delivery time is that of the slowest dish.
+
 When an order is placed, we save its total delivery time and its travel time, which is the distance to the user at 20 km/h. Before pickup, the minutes left are the preparation time that remains plus the travel time. On the way, they are the share of the travel time that remains. `track_order` and the page show the same number.
 
 ## Voice
@@ -158,9 +175,10 @@ erDiagram
 ```
 
 - Allergens are their own table, linked to profiles and dishes, so one query can leave out unsafe dishes.
-- Order items copy the dish name and price, so old orders don't change when a menu does.
+- Order items copy the dish name, restaurant name and price, so old orders don't change when a menu does.
 - `dish_counts` holds how many orders of a user had each dish. Restaurant counts are added up from it.
 - Confirmations store the cart, total and address that the user was shown.
+- `is_guest` on a conversation keeps the chats of the owner and of friends apart.
 - Logged-out tokens are kept in one more table, not shown here, until they expire.
 
 ## Known limits
@@ -169,4 +187,7 @@ erDiagram
 - If a dish isn't available, Genie may add a similar one without saying clearly that it changed.
 - If about 15 people message Genie at the same moment, the app runs out of database connections. Those chats can hang for 30 seconds, and some fail.
 - If a user removes a dish and adds it again by chat, Genie sometimes adds 2 instead of 1.
+- A shared cart link can't be cancelled. It stops working after 2 hours.
+- A friend can work out the owner's diet and allergies from the dishes that are refused.
+- One delivery from several restaurants is a simplification. The travel time is the longest single trip, not a route through all of them.
 - There are no rate limits yet.
