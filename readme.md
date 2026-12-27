@@ -4,9 +4,9 @@ Twiggy Genie lets you order food by chatting. You can use the web page, or conne
 
 | What | Link |
 |---|---|
-| Web page | https://twiggy-genie21.vercel.app |
-| MCP server | https://twiggy-genie21.vercel.app/mcp |
-| API docs | https://twiggy-genie21.vercel.app/docs |
+| Web page | https://twiggy.tushar.wiki |
+| MCP server | https://twiggy.tushar.wiki/mcp |
+| API docs | https://twiggy.tushar.wiki/docs |
 
 To try it, open the web page and press Log in. The second account below is already filled in. Both use the password `twiggy-demo-2026`:
 
@@ -55,7 +55,7 @@ The server speaks Streamable HTTP at `/mcp`. Every request needs a bearer token,
 Get a test token. Each call creates a new user with the profile you send:
 
 ```
-curl -X POST https://twiggy-genie21.vercel.app/api/eval/token \
+curl -X POST https://twiggy.tushar.wiki/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 ```
@@ -63,7 +63,7 @@ curl -X POST https://twiggy-genie21.vercel.app/api/eval/token \
 It returns `{"token": "..."}`. Use that token to connect an assistant, for example Claude Code:
 
 ```
-claude mcp add --transport http twiggy https://twiggy-genie21.vercel.app/mcp \
+claude mcp add --transport http twiggy https://twiggy.tushar.wiki/mcp \
   --header "Authorization: Bearer YOUR_TOKEN"
 ```
 

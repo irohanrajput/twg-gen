@@ -2,7 +2,7 @@
 
 | Part | Where | Address |
 |---|---|---|
-| Web page | Vercel | https://twiggy-genie21.vercel.app |
+| Web page | Vercel | https://twiggy.tushar.wiki |
 | API, MCP server and Genie | Docker on one AWS EC2 server in Sydney (t4g.small) | https://54-252-102-30.sslip.io |
 | Postgres | Docker on the same server, not reachable from the internet | none |
 | HTTPS | Caddy on the same server, which also gets the certificate | ports 80 and 443 |
