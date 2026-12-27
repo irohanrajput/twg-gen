@@ -1,31 +1,42 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import ARRAY, CheckConstraint, DateTime, ForeignKey, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Table, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db import Base
-from app.models.catalogue import ALLERGENS_VALID
+from app.core.constants import Diet
+from app.core.db import Base
+from app.models.catalogue import Allergen
+
+profile_allergens = Table(
+    "profile_allergens",
+    Base.metadata,
+    Column("user_id", ForeignKey("profiles.user_id", ondelete="CASCADE"), primary_key=True),
+    Column("allergen_code", ForeignKey("allergens.code"), primary_key=True),
+)
 
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "is_eval OR (email IS NOT NULL AND password_hash IS NOT NULL)",
+            name="user_has_credentials",
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     email: Mapped[str | None] = mapped_column(unique=True)
     password_hash: Mapped[str | None]
-    # email and password_hash are empty for eval users
     is_eval: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    profile: Mapped["Profile"] = relationship(passive_deletes=True)
 
 
 class Profile(Base):
     __tablename__ = "profiles"
     __table_args__ = (
-        CheckConstraint(
-            "diet IN ('veg', 'jain', 'eggetarian', 'nonveg')", name="profile_diet_valid"
-        ),
-        CheckConstraint(ALLERGENS_VALID, name="profile_allergens_valid"),
+        CheckConstraint(f"diet IN {tuple(diet.value for diet in Diet)}", name="profile_diet_valid"),
     )
     user_id: Mapped[UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
@@ -35,13 +46,14 @@ class Profile(Base):
     lat: Mapped[float]
     lng: Mapped[float]
     diet: Mapped[str]
-    allergens: Mapped[list[str]] = mapped_column(ARRAY(Text))
     default_budget: Mapped[int | None]  # whole rupees
+    allergens: Mapped[list[Allergen]] = relationship(
+        secondary=profile_allergens, order_by=Allergen.code
+    )
 
 
-class AuthToken(Base):
-    __tablename__ = "auth_tokens"
+class RevokedToken(Base):
+    __tablename__ = "revoked_tokens"
 
-    token_hash: Mapped[str] = mapped_column(primary_key=True) 
-    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    jti: Mapped[UUID] = mapped_column(primary_key=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

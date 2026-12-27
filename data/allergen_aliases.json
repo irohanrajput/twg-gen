@@ -1,0 +1,9 @@
+{
+  "peanut": ["peanuts", "groundnut", "groundnuts"],
+  "tree_nut": ["tree_nuts", "treenut", "treenuts", "cashew", "cashews", "almond", "almonds", "walnut", "walnuts", "pistachio", "pistachios"],
+  "dairy": ["milk", "lactose"],
+  "gluten": ["wheat"],
+  "soy": ["soya", "soybean", "soybeans"],
+  "egg": ["eggs"],
+  "shellfish": ["prawn", "prawns", "shrimp", "shrimps", "crab", "crabs", "lobster"]
+}

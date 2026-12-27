@@ -1,11 +1,24 @@
 from datetime import time
 
-from sqlalchemy import ARRAY, CheckConstraint, ForeignKey, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import ARRAY, CheckConstraint, Column, ForeignKey, Table, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db import Base
+from app.core.constants import VegType
+from app.core.db import Base
 
-ALLERGENS_VALID = "allergens <@ ARRAY['peanut','tree_nut','dairy','gluten','soy','egg','shellfish']"
+dish_allergens = Table(
+    "dish_allergens",
+    Base.metadata,
+    Column("dish_id", ForeignKey("dishes.id", ondelete="CASCADE"), primary_key=True),
+    Column("allergen_code", ForeignKey("allergens.code"), primary_key=True),
+)
+
+
+class Allergen(Base):
+    __tablename__ = "allergens"
+
+    code: Mapped[str] = mapped_column(primary_key=True)
+    aliases: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
 
 
 class Restaurant(Base):
@@ -28,8 +41,10 @@ class Restaurant(Base):
 class Dish(Base):
     __tablename__ = "dishes"
     __table_args__ = (
-        CheckConstraint("veg_type IN ('veg', 'egg', 'nonveg')", name="dish_veg_type_valid"),
-        CheckConstraint(ALLERGENS_VALID, name="dish_allergens_valid"),
+        CheckConstraint(
+            f"veg_type IN {tuple(veg_type.value for veg_type in VegType)}",
+            name="dish_veg_type_valid",
+        ),
     )
 
     id: Mapped[str] = mapped_column(primary_key=True)
@@ -38,7 +53,9 @@ class Dish(Base):
     veg_type: Mapped[str]
     jain_friendly: Mapped[bool]
     spice_level: Mapped[int]
-    allergens: Mapped[list[str]] = mapped_column(ARRAY(Text))
     price: Mapped[int]  # whole rupees
     prep_minutes: Mapped[int]
     rating: Mapped[float]
+    allergens: Mapped[list[Allergen]] = relationship(
+        secondary=dish_allergens, order_by=Allergen.code
+    )
