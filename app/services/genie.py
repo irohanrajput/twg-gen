@@ -21,11 +21,12 @@ from app.core.constants import (
     MessageType,
     ToolName,
 )
-from app.core.logs import log_error, log_event
+from app.core.logs import log_error, log_event, log_warning
 from app.core.prompts import NEEDS_YES, PROMPT
 from app.mcp.server import mcp_app
 from app.models.users import Profile, User
 from app.services.chats import load_messages, save_messages, trim_history
+from app.services.citations import find_ids, find_unknown_ids, hide_citations
 from app.services.model import ModelReply, ask_model
 
 
@@ -123,8 +124,22 @@ async def run_loop(
     for round_number in range(1, MAX_ROUNDS + 1):
         round_started_at = perf_counter()
         reply = ModelReply()
+        full_text = ""
+        shown_text = ""
         async for piece in ask_model(instructions, trim_history(messages), tools, reply):
-            yield format_event(ChatEvent.TEXT, {"text": piece})
+            full_text += piece
+            visible_text = hide_citations(full_text)
+            if len(visible_text) > len(shown_text):
+                yield format_event(ChatEvent.TEXT, {"text": visible_text[len(shown_text) :]})
+                shown_text = visible_text
+
+        cited_ids = find_ids(full_text)
+        stats["cited_ids"].extend(sorted(cited_ids))
+        unknown_ids = find_unknown_ids(cited_ids, messages)
+        if unknown_ids:
+            log_warning(
+                "unknown_ids_cited", conversation_id=conversation_id, ids=sorted(unknown_ids)
+            )
         stats["input_tokens"] += reply.input_tokens
         stats["output_tokens"] += reply.output_tokens
 
@@ -182,7 +197,7 @@ async def chat(
 ) -> AsyncIterator[str]:
     started_at = perf_counter()
     user_id = user.id
-    stats = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+    stats = {"tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "cited_ids": []}
 
     try:
         async for event in run_loop(session, user, token, conversation_id, text, stats):
