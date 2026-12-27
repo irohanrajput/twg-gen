@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import Diet
 from app.core.db import Base
-from app.models.catalogue import Allergen
+from app.models.catalogue import Allergen, Dish
 
 profile_allergens = Table(
     "profile_allergens",
@@ -47,9 +47,21 @@ class Profile(Base):
     lng: Mapped[float]
     diet: Mapped[str]
     default_budget: Mapped[int | None]  # whole rupees
+    likes: Mapped[str | None]
     allergens: Mapped[list[Allergen]] = relationship(
         secondary=profile_allergens, order_by=Allergen.code
     )
+
+
+class DishCount(Base):
+    __tablename__ = "dish_counts"
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    order_count: Mapped[int]
+    dish: Mapped[Dish] = relationship()
 
 
 class RevokedToken(Base):

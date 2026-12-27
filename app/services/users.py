@@ -60,5 +60,8 @@ def update_profile(session: Session, profile: Profile, data: ProfilePatch) -> No
     if "default_budget" in changed:
         profile.default_budget = data.default_budget
 
+    if "likes" in changed:
+        profile.likes = data.likes
+
     session.commit()
     log_event("profile_updated", user_id=profile.user_id, changed=sorted(changed))

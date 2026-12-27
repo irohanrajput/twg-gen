@@ -33,6 +33,7 @@ class ProfilePatch(LocationIn):
     diet: Diet = None
     allergens: list[Text] = None
     default_budget: Budget | None = None
+    likes: Text | None = None
 
 
 class ProfileOut(BaseModel):
@@ -45,6 +46,7 @@ class ProfileOut(BaseModel):
     diet: Diet
     allergens: list[str]
     default_budget: int | None
+    likes: str | None
 
     @field_validator("allergens", mode="before")
     @classmethod

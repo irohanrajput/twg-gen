@@ -18,6 +18,7 @@ def test_signup_creates_the_profile():
         "diet": "veg",
         "allergens": ["dairy", "peanut"],
         "default_budget": 400,
+        "likes": None,
     }
 
 

@@ -23,6 +23,7 @@ from app.schemas.cart import CartOut
 from app.schemas.orders import OrderOut, PreviewOut
 from app.services.cart import lock_cart, view_cart
 from app.services.delivery import travel_minutes
+from app.services.favourites import count_order, uncount_order
 
 CANCELLABLE = [OrderStatus.PLACED, OrderStatus.ACCEPTED]
 
@@ -104,6 +105,7 @@ def place_order(
         items=[OrderItem(**item.model_dump()) for item in cart.items],
     )
     session.add(order)
+    count_order(session, user.id, [item.dish_id for item in cart.items])
     session.execute(delete(CartItem).where(CartItem.user_id == user.id))
     session.commit()
     log_event("order_placed", user_id=user.id, order_id=order.id, total=order.total)
@@ -169,6 +171,7 @@ def cancel_order(session: Session, user: User, order_id: UUID) -> OrderOut:
 
     order.status = OrderStatus.CANCELLED
     order.next_status_at = None
+    uncount_order(session, user.id, [item.dish_id for item in order.items])
     session.commit()
     log_event("order_cancelled", user_id=user.id, order_id=order.id)
     return to_order(order)
