@@ -92,6 +92,10 @@ def make_instructions(profile: Profile, cart: dict) -> str:
     )
 
 
+def elapsed_ms(started_at: float) -> int:
+    return round((perf_counter() - started_at) * 1000)
+
+
 def format_event(name: str, data: dict) -> str:
     return f"event: {name}\ndata: {json.dumps(data)}\n\n"
 
@@ -108,7 +112,8 @@ async def run_loop(
     messages.append(user_message)
     save_messages(session, conversation_id, [user_message])
 
-    for _ in range(MAX_ROUNDS):
+    for round_number in range(1, MAX_ROUNDS + 1):
+        round_started_at = perf_counter()
         reply = ModelReply()
         async for piece in ask_model(instructions, trim_history(messages), tools, reply):
             yield format_event("text", {"text": piece})
@@ -118,6 +123,15 @@ async def run_loop(
         round_start = len(messages)
         messages.extend(reply.messages)
         calls = [message for message in reply.messages if message["type"] == "function_call"]
+        log_event(
+            "gemini_replied",
+            conversation_id=conversation_id,
+            round=round_number,
+            tools=[call["name"] for call in calls],
+            input_tokens=reply.input_tokens,
+            output_tokens=reply.output_tokens,
+            duration_ms=elapsed_ms(round_started_at),
+        )
 
         for call in calls:
             name, arguments = call["name"], call["arguments"]
@@ -167,6 +181,6 @@ async def chat(
         log_error("genie_failed")
         yield format_event("error", {"message": "Something went wrong. Please try again."})
 
-    stats["duration_ms"] = round((perf_counter() - started_at) * 1000)
+    stats["duration_ms"] = elapsed_ms(started_at)
     log_event("genie_replied", user_id=user_id, conversation_id=conversation_id, **stats)
     yield format_event("done", {"conversation_id": str(conversation_id), **stats})
