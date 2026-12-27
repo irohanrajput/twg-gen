@@ -9,6 +9,7 @@ from app.core.logs import configure_logging
 from app.core.middleware import log_requests
 from app.routes import auth, cart, catalogue, evaluation, orders, restaurants, users
 from app.services.simulator import run_simulator
+from app.mcp.server import mcp, mcp_app
 
 configure_logging()
 
@@ -16,8 +17,9 @@ configure_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     simulator = asyncio.create_task(run_simulator())
-    yield
-    simulator.cancel()
+    async with mcp.session_manager.run():
+        yield
+        simulator.cancel()
 
 
 app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
@@ -54,3 +56,5 @@ def not_found(request, error):
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
+
+app.mount("/", mcp_app)

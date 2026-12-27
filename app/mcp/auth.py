@@ -19,6 +19,8 @@ class UserTokenVerifier(TokenVerifier):
         return AccessToken(token=token, client_id=str(claims.user_id), scopes=[])
 
 
+# Every tool runs inside this: it opens a database session, finds the user from
+# the token, turns refusals into errors the assistant can read, then closes the session.
 @contextmanager
 def user_session():
     token = get_access_token().token

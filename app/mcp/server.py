@@ -21,4 +21,4 @@ def view_cart()->CartOut:
             return cart.view_cart(session, user)
         
         
-mcp_add = mcp.streamable_http_app(stateless_http=True, json_response=True)
+mcp_app = mcp.streamable_http_app(stateless_http=True, json_response=True)
